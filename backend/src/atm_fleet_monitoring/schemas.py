@@ -1,8 +1,14 @@
+
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
+
+
+def _serialize_timestamp(timestamp: datetime) -> str:
+    """Convert a timezone-aware datetime to a UTC ISO 8601 string."""
+    return timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 class AtmStatus(StrEnum):
@@ -117,7 +123,9 @@ class TelemetryMessage:
             if not isinstance(raw_timestamp, str):
                 raise ValueError("timestamp must be a string")
 
-            timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+            timestamp = datetime.fromisoformat(
+                raw_timestamp.replace("Z", "+00:00")
+            )
 
             temperature = data["temperature_c"]
 
@@ -129,7 +137,9 @@ class TelemetryMessage:
 
             cash_level = data["cash_level_pct"]
 
-            if isinstance(cash_level, bool) or not isinstance(cash_level, (int, float)):
+            if isinstance(cash_level, bool) or not isinstance(
+                cash_level, (int, float)
+            ):
                 raise ValueError("cash_level_pct must be a number")
 
             return cls(
@@ -151,6 +161,24 @@ class TelemetryMessage:
             raise ValueError(f"Missing required field: {exc.args[0]}") from exc
         except (TypeError, AttributeError) as exc:
             raise ValueError("Invalid telemetry field type") from exc
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "message_id": self.message_id,
+            "timestamp": _serialize_timestamp(self.timestamp),
+            "atm_id": self.atm_id,
+            "status": self.status.value,
+            "temperature_c": self.temperature_c,
+            "cash_level_pct": self.cash_level_pct,
+            "connectivity": self.connectivity.value,
+            "hardware_status": self.hardware_status.value,
+            "simulated_faults": [
+                fault.value for fault in self.simulated_faults
+            ],
+            "data_source": self.data_source,
+        }
+
 
 @dataclass(frozen=True, slots=True)
 class AlarmEvent:
@@ -206,7 +234,9 @@ class AlarmEvent:
             if not isinstance(raw_timestamp, str):
                 raise ValueError("timestamp must be a string")
 
-            timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+            timestamp = datetime.fromisoformat(
+                raw_timestamp.replace("Z", "+00:00")
+            )
 
             return cls(
                 event_id=data["event_id"],
@@ -219,8 +249,20 @@ class AlarmEvent:
                 schema_version=data.get("schema_version", "1.0"),
                 data_source=data.get("data_source", "SYNTHETIC_SIMULATION"),
             )
-
         except KeyError as exc:
             raise ValueError(f"Missing required field: {exc.args[0]}") from exc
         except (TypeError, AttributeError) as exc:
             raise ValueError("Invalid alarm field type") from exc
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "event_id": self.event_id,
+            "timestamp": _serialize_timestamp(self.timestamp),
+            "atm_id": self.atm_id,
+            "fault_code": self.fault_code.value,
+            "severity": self.severity.value,
+            "event_status": self.event_status.value,
+            "message": self.message,
+            "data_source": self.data_source,
+        }
