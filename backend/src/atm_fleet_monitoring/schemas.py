@@ -1,4 +1,3 @@
-
 import math
 from dataclasses import dataclass
 from datetime import datetime
@@ -28,6 +27,16 @@ class FaultCode(StrEnum):
     NETWORK_DISCONNECTED = "NETWORK_DISCONNECTED"
     HARDWARE_FAULT = "HARDWARE_FAULT"
     SENSOR_READING_INVALID = "SENSOR_READING_INVALID"
+
+
+class Severity(StrEnum):
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+class EventStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    RESOLVED = "RESOLVED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,9 +117,7 @@ class TelemetryMessage:
             if not isinstance(raw_timestamp, str):
                 raise ValueError("timestamp must be a string")
 
-            timestamp = datetime.fromisoformat(
-                raw_timestamp.replace("Z", "+00:00")
-            )
+            timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
 
             temperature = data["temperature_c"]
 
@@ -122,9 +129,7 @@ class TelemetryMessage:
 
             cash_level = data["cash_level_pct"]
 
-            if isinstance(cash_level, bool) or not isinstance(
-                cash_level, (int, float)
-            ):
+            if isinstance(cash_level, bool) or not isinstance(cash_level, (int, float)):
                 raise ValueError("cash_level_pct must be a number")
 
             return cls(
@@ -137,15 +142,85 @@ class TelemetryMessage:
                 connectivity=Connectivity(data["connectivity"]),
                 hardware_status=HardwareStatus(data["hardware_status"]),
                 simulated_faults=tuple(
-                    FaultCode(code)
-                    for code in data.get("simulated_faults", [])
+                    FaultCode(code) for code in data.get("simulated_faults", [])
                 ),
                 schema_version=data.get("schema_version", "1.0"),
-                data_source=data.get(
-                    "data_source", "SYNTHETIC_SIMULATION"
-                ),
+                data_source=data.get("data_source", "SYNTHETIC_SIMULATION"),
             )
         except KeyError as exc:
             raise ValueError(f"Missing required field: {exc.args[0]}") from exc
         except (TypeError, AttributeError) as exc:
             raise ValueError("Invalid telemetry field type") from exc
+
+@dataclass(frozen=True, slots=True)
+class AlarmEvent:
+    event_id: str
+    timestamp: datetime
+    atm_id: str
+    fault_code: FaultCode
+    severity: Severity
+    event_status: EventStatus
+    message: str
+    schema_version: str = "1.0"
+    data_source: str = "SYNTHETIC_SIMULATION"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.event_id, str) or not self.event_id.strip():
+            raise ValueError("event_id cannot be empty")
+
+        if not isinstance(self.atm_id, str) or not self.atm_id.strip():
+            raise ValueError("atm_id cannot be empty")
+
+        if not isinstance(self.timestamp, datetime):
+            raise ValueError("timestamp must be a datetime")
+
+        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            raise ValueError("timestamp must include timezone information")
+
+        if not isinstance(self.fault_code, FaultCode):
+            raise ValueError("Invalid fault code")
+
+        if not isinstance(self.severity, Severity):
+            raise ValueError("Invalid alarm severity")
+
+        if not isinstance(self.event_status, EventStatus):
+            raise ValueError("Invalid event status")
+
+        if not isinstance(self.message, str) or not self.message.strip():
+            raise ValueError("message cannot be empty")
+
+        if self.schema_version != "1.0":
+            raise ValueError("Unsupported schema version")
+
+        if self.data_source != "SYNTHETIC_SIMULATION":
+            raise ValueError("Unexpected data source")
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AlarmEvent":
+        if not isinstance(data, dict):
+            raise ValueError("Alarm data must be a dictionary")
+
+        try:
+            raw_timestamp = data["timestamp"]
+
+            if not isinstance(raw_timestamp, str):
+                raise ValueError("timestamp must be a string")
+
+            timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+
+            return cls(
+                event_id=data["event_id"],
+                timestamp=timestamp,
+                atm_id=data["atm_id"],
+                fault_code=FaultCode(data["fault_code"]),
+                severity=Severity(data["severity"]),
+                event_status=EventStatus(data["event_status"]),
+                message=data["message"],
+                schema_version=data.get("schema_version", "1.0"),
+                data_source=data.get("data_source", "SYNTHETIC_SIMULATION"),
+            )
+
+        except KeyError as exc:
+            raise ValueError(f"Missing required field: {exc.args[0]}") from exc
+        except (TypeError, AttributeError) as exc:
+            raise ValueError("Invalid alarm field type") from exc
