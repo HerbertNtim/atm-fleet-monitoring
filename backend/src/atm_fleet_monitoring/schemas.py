@@ -1,0 +1,151 @@
+
+import math
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+
+class AtmStatus(StrEnum):
+    ONLINE = "ONLINE"
+    OFFLINE = "OFFLINE"
+    DEGRADED = "DEGRADED"
+
+
+class Connectivity(StrEnum):
+    CONNECTED = "CONNECTED"
+    DISCONNECTED = "DISCONNECTED"
+
+
+class HardwareStatus(StrEnum):
+    HEALTHY = "HEALTHY"
+    FAULT = "FAULT"
+
+
+class FaultCode(StrEnum):
+    HIGH_TEMPERATURE = "HIGH_TEMPERATURE"
+    LOW_CASH = "LOW_CASH"
+    NETWORK_DISCONNECTED = "NETWORK_DISCONNECTED"
+    HARDWARE_FAULT = "HARDWARE_FAULT"
+    SENSOR_READING_INVALID = "SENSOR_READING_INVALID"
+
+
+@dataclass(frozen=True, slots=True)
+class TelemetryMessage:
+    message_id: str
+    timestamp: datetime
+    atm_id: str
+    status: AtmStatus
+    temperature_c: float | None
+    cash_level_pct: float
+    connectivity: Connectivity
+    hardware_status: HardwareStatus
+    simulated_faults: tuple[FaultCode, ...] = ()
+    schema_version: str = "1.0"
+    data_source: str = "SYNTHETIC_SIMULATION"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.message_id, str) or not self.message_id.strip():
+            raise ValueError("message_id cannot be empty")
+
+        if not isinstance(self.atm_id, str) or not self.atm_id.strip():
+            raise ValueError("atm_id cannot be empty")
+
+        if not isinstance(self.timestamp, datetime):
+            raise ValueError("timestamp must be a datetime")
+
+        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            raise ValueError("timestamp must include timezone information")
+
+        if not isinstance(self.status, AtmStatus):
+            raise ValueError("Invalid ATM status")
+
+        if not isinstance(self.connectivity, Connectivity):
+            raise ValueError("Invalid connectivity status")
+
+        if not isinstance(self.hardware_status, HardwareStatus):
+            raise ValueError("Invalid hardware status")
+
+        if not isinstance(self.simulated_faults, tuple) or not all(
+            isinstance(code, FaultCode) for code in self.simulated_faults
+        ):
+            raise ValueError("Invalid simulated fault code")
+
+        if self.temperature_c is not None:
+            if isinstance(self.temperature_c, bool) or not isinstance(
+                self.temperature_c, (int, float)
+            ):
+                raise ValueError("temperature_c must be a number or None")
+
+            if not math.isfinite(self.temperature_c):
+                raise ValueError("temperature_c must be finite")
+
+        if isinstance(self.cash_level_pct, bool) or not isinstance(
+            self.cash_level_pct, (int, float)
+        ):
+            raise ValueError("cash_level_pct must be a number")
+
+        if not math.isfinite(self.cash_level_pct):
+            raise ValueError("cash_level_pct must be finite")
+
+        if not 0 <= self.cash_level_pct <= 100:
+            raise ValueError("cash_level_pct must be between 0 and 100")
+
+        if self.schema_version != "1.0":
+            raise ValueError("Unsupported schema version")
+
+        if self.data_source != "SYNTHETIC_SIMULATION":
+            raise ValueError("Unexpected data source")
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "TelemetryMessage":
+        if not isinstance(data, dict):
+            raise ValueError("Telemetry data must be a dictionary")
+
+        try:
+            raw_timestamp = data["timestamp"]
+
+            if not isinstance(raw_timestamp, str):
+                raise ValueError("timestamp must be a string")
+
+            timestamp = datetime.fromisoformat(
+                raw_timestamp.replace("Z", "+00:00")
+            )
+
+            temperature = data["temperature_c"]
+
+            if temperature is not None and (
+                isinstance(temperature, bool)
+                or not isinstance(temperature, (int, float))
+            ):
+                raise ValueError("temperature_c must be a number or None")
+
+            cash_level = data["cash_level_pct"]
+
+            if isinstance(cash_level, bool) or not isinstance(
+                cash_level, (int, float)
+            ):
+                raise ValueError("cash_level_pct must be a number")
+
+            return cls(
+                message_id=data["message_id"],
+                timestamp=timestamp,
+                atm_id=data["atm_id"],
+                status=AtmStatus(data["status"]),
+                temperature_c=temperature,
+                cash_level_pct=cash_level,
+                connectivity=Connectivity(data["connectivity"]),
+                hardware_status=HardwareStatus(data["hardware_status"]),
+                simulated_faults=tuple(
+                    FaultCode(code)
+                    for code in data.get("simulated_faults", [])
+                ),
+                schema_version=data.get("schema_version", "1.0"),
+                data_source=data.get(
+                    "data_source", "SYNTHETIC_SIMULATION"
+                ),
+            )
+        except KeyError as exc:
+            raise ValueError(f"Missing required field: {exc.args[0]}") from exc
+        except (TypeError, AttributeError) as exc:
+            raise ValueError("Invalid telemetry field type") from exc
