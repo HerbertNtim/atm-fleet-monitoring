@@ -34,3 +34,6 @@ Thumbs.db
 
 # AWS
 .aws-sam/
+
+# Python package metadata
+*.egg-info/
