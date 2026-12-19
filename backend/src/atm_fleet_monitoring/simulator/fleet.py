@@ -5,6 +5,7 @@ from atm_fleet_monitoring.schemas import TelemetryMessage
 from atm_fleet_monitoring.simulator.config import AtmConfig
 from atm_fleet_monitoring.simulator.generator import AtmTelemetryGenerator
 from atm_fleet_monitoring.simulator.scenarios import FaultScenarioManager
+from datetime import datetime
 
 
 class AtmFleetGenerator:
@@ -36,6 +37,6 @@ class AtmFleetGenerator:
             for index, config in enumerate(configs)
         )
 
-    def generate(self) -> tuple[TelemetryMessage, ...]:
+    def generate(self, timestamp: datetime | None = None) -> tuple[TelemetryMessage, ...]:
         """Generate one telemetry message for every ATM in the fleet."""
-        return tuple(generator.generate() for generator in self._generators)
+        return tuple(generator.generate(timestamp=timestamp) for generator in self._generators)

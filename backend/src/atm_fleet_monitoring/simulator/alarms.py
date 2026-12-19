@@ -27,6 +27,7 @@ class AlarmEventManager:
         self,
         atm_id: str,
         active_faults: set[FaultCode],
+        timestamp: datetime | None = None,
     ) -> tuple[AlarmEvent, ...]:
         """Generate alarm events for newly activated and resolved faults."""
 
@@ -43,6 +44,7 @@ class AlarmEventManager:
                     atm_id=atm_id,
                     fault_code=fault_code,
                     event_status=EventStatus.ACTIVE,
+                    timestamp=timestamp,
                 )
             )
 
@@ -52,6 +54,7 @@ class AlarmEventManager:
                     atm_id=atm_id,
                     fault_code=fault_code,
                     event_status=EventStatus.RESOLVED,
+                    timestamp=timestamp
                 )
             )
 
@@ -67,6 +70,7 @@ class AlarmEventManager:
         atm_id: str,
         fault_code: FaultCode,
         event_status: EventStatus,
+        timestamp: datetime | None = None,
     ) -> AlarmEvent:
         """Create an alarm event for a fault state transition."""
 
@@ -80,7 +84,7 @@ class AlarmEventManager:
 
         return AlarmEvent(
             event_id=str(uuid4()),
-            timestamp=datetime.now(UTC),
+            timestamp=timestamp if timestamp is not None else datetime.now(UTC),
             atm_id=atm_id,
             fault_code=fault_code,
             severity=FAULT_SEVERITY[fault_code],

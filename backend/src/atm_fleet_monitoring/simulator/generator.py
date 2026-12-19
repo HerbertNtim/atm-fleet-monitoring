@@ -17,7 +17,7 @@ from atm_fleet_monitoring.simulator.scenarios import (
 
 
 class AtmTelemetryGenerator:
-    """Generate telemetry for one virtual ATM."""
+    """Generate telemetry using the ATM's current active scenarios."""
 
     def __init__(
         self,
@@ -32,7 +32,7 @@ class AtmTelemetryGenerator:
         self._temperature_c = config.temperature_baseline_c
         self._cash_level_pct = config.initial_cash_level_pct
 
-    def generate(self) -> TelemetryMessage:
+    def generate(self, timestamp: datetime | None = None) -> TelemetryMessage:
         """Generate telemetry using the ATM's current active scenarios."""
 
         active_scenarios = (
@@ -93,7 +93,7 @@ class AtmTelemetryGenerator:
 
         return TelemetryMessage(
             message_id=str(uuid4()),
-            timestamp=datetime.now(UTC),
+            timestamp= timestamp or datetime.now(UTC),
             atm_id=self.config.atm_id,
             status=status,
             temperature_c=temperature_c,
