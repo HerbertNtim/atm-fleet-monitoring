@@ -1,6 +1,7 @@
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from atm_fleet_monitoring.simulator.dataset import DatasetResult
 
 
 def load_dataset(data_dir: Path) -> DatasetResult:
-    """Load previously exported telemetry and alarm JSON files."""
+    """Load and validate exported telemetry and alarm JSON files."""
 
     telemetry_path = data_dir / "telemetry.json"
     alarms_path = data_dir / "alarms.json"
@@ -34,31 +35,31 @@ def load_dataset(data_dir: Path) -> DatasetResult:
     if not isinstance(alarms_data, list):
         raise ValueError("alarms.json must contain a JSON array.")
 
-    telemetry = tuple(
-        TelemetryMessage.from_dict(record)
-        for record in telemetry_data
-        if isinstance(record, dict)
-    )
+    telemetry_records = []
 
-    alarms = tuple(
-        AlarmEvent.from_dict(record)
-        for record in alarms_data
-        if isinstance(record, dict)
-    )
+    for index, record in enumerate(telemetry_data):
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"Invalid telemetry record at index {index}: "
+                "expected a JSON object."
+            )
 
-    if len(telemetry) != len(telemetry_data):
-        raise ValueError(
-            "telemetry.json contains one or more invalid record types."
-        )
+        telemetry_records.append(TelemetryMessage.from_dict(record))
 
-    if len(alarms) != len(alarms_data):
-        raise ValueError(
-            "alarms.json contains one or more invalid record types."
-        )
+    alarm_records = []
+
+    for index, record in enumerate(alarms_data):
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"Invalid alarm record at index {index}: "
+                "expected a JSON object."
+            )
+
+        alarm_records.append(AlarmEvent.from_dict(record))
 
     return DatasetResult(
-        telemetry=telemetry,
-        alarms=alarms,
+        telemetry=tuple(telemetry_records),
+        alarms=tuple(alarm_records),
     )
 
 
@@ -124,8 +125,8 @@ def main() -> int:
     parser = build_argument_parser()
     args = parser.parse_args()
 
-    if args.speed <= 0:
-        parser.error("--speed must be greater than zero.")
+    if not math.isfinite(args.speed) or args.speed <= 0:
+        parser.error("--speed must be a finite number greater than zero.")
 
     try:
         dataset = load_dataset(args.data_dir)
@@ -146,6 +147,18 @@ def main() -> int:
 
         config = MqttConfig.from_env()
 
+    except json.JSONDecodeError as exc:
+        print(
+            f"\nInvalid JSON in dataset: {exc}",
+            file=sys.stderr,
+        )
+        return 1
+
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        print(f"\nReplay setup failed: {exc}", file=sys.stderr)
+        return 1
+
+    try:
         with MqttPublisher(config) as publisher:
             replayer = DatasetReplayer(
                 publisher=publisher,
@@ -157,10 +170,6 @@ def main() -> int:
         print_summary(summary)
 
         return 0 if summary.successful else 1
-
-    except (ValueError, FileNotFoundError, json.JSONDecodeError) as exc:
-        print(f"\nReplay setup failed: {exc}", file=sys.stderr)
-        return 1
 
     except Exception as exc:
         print(f"\nReplay failed: {exc}", file=sys.stderr)

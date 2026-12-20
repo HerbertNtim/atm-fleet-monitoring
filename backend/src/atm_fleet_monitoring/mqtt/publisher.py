@@ -3,7 +3,6 @@ import json
 
 from awscrt import mqtt
 from awsiot import mqtt_connection_builder
-from awsiot.mqtt_connection_builder import MqttConnection
 
 from atm_fleet_monitoring.mqtt.config import MqttConfig
 from atm_fleet_monitoring.schemas import AlarmEvent, TelemetryMessage
@@ -14,7 +13,7 @@ class MqttPublisher:
 
     def __init__(self, config: MqttConfig) -> None:
         self._config = config
-        self._connection: MqttConnection | None = None
+        self._connection = None
         self._connected = False
 
     @property
