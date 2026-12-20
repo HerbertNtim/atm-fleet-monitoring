@@ -1,3 +1,4 @@
+
 import math
 import time
 from collections.abc import Callable
@@ -54,6 +55,15 @@ class DatasetReplayer:
         ):
             raise ValueError("Replay speed must be a positive finite number.")
 
+        if not callable(sleep):
+            raise TypeError("Sleep dependency must be callable.")
+
+        if not callable(getattr(publisher, "publish_telemetry", None)):
+            raise TypeError("Publisher must provide publish_telemetry().")
+
+        if not callable(getattr(publisher, "publish_alarm", None)):
+            raise TypeError("Publisher must provide publish_alarm().")
+
         self._publisher = publisher
         self._speed = float(speed)
         self._sleep = sleep
@@ -64,10 +74,22 @@ class DatasetReplayer:
     ) -> list[ReplayMessage]:
         """Combine and chronologically order telemetry and alarm messages."""
 
-        messages: list[ReplayMessage] = [
-            *dataset.telemetry,
-            *dataset.alarms,
-        ]
+        messages: list[ReplayMessage] = []
+
+        for message in dataset.telemetry:
+            if not isinstance(message, TelemetryMessage):
+                raise TypeError(
+                    "Dataset telemetry must contain only "
+                    "TelemetryMessage instances."
+                )
+            messages.append(message)
+
+        for event in dataset.alarms:
+            if not isinstance(event, AlarmEvent):
+                raise TypeError(
+                    "Dataset alarms must contain only AlarmEvent instances."
+                )
+            messages.append(event)
 
         def sort_key(
             message: ReplayMessage,
@@ -103,12 +125,9 @@ class DatasetReplayer:
 
         for message in messages:
             if previous_timestamp is not None:
-                elapsed = (message.timestamp - previous_timestamp).total_seconds()
-
-                if elapsed < 0:
-                    raise ValueError(
-                        "Replay messages must have chronological timestamps."
-                    )
+                elapsed = (
+                    message.timestamp - previous_timestamp
+                ).total_seconds()
 
                 delay = elapsed / self._speed
 
@@ -117,8 +136,10 @@ class DatasetReplayer:
 
             previous_timestamp = message.timestamp
 
+            is_telemetry = isinstance(message, TelemetryMessage)
+
             try:
-                if isinstance(message, TelemetryMessage):
+                if is_telemetry:
                     self._publisher.publish_telemetry(message)
                 else:
                     self._publisher.publish_alarm(message)
@@ -126,23 +147,19 @@ class DatasetReplayer:
                 published_count += 1
 
             except Exception as exc:
-                message_type = (
-                    "telemetry" if isinstance(message, TelemetryMessage) else "alarm"
-                )
-
                 failures.append(
                     ReplayFailure(
                         timestamp=message.timestamp,
                         atm_id=message.atm_id,
-                        message_type=message_type,
+                        message_type=(
+                            "telemetry" if is_telemetry else "alarm"
+                        ),
                         error=str(exc),
                     )
                 )
 
-        total_messages = len(messages)
-
         return ReplaySummary(
-            total_messages=total_messages,
+            total_messages=len(messages),
             published_messages=published_count,
             failed_messages=len(failures),
             failures=tuple(failures),
