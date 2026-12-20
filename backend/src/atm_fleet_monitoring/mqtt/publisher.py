@@ -3,6 +3,7 @@ import json
 
 from awscrt import mqtt
 from awsiot import mqtt_connection_builder
+from awsiot.mqtt_connection_builder import MqttConnection
 
 from atm_fleet_monitoring.mqtt.config import MqttConfig
 from atm_fleet_monitoring.schemas import AlarmEvent, TelemetryMessage
@@ -13,8 +14,13 @@ class MqttPublisher:
 
     def __init__(self, config: MqttConfig) -> None:
         self._config = config
-        self._connection = None
+        self._connection: MqttConnection | None = None
         self._connected = False
+
+    @property
+    def is_connected(self) -> bool:
+        """Return whether the publisher considers itself connected."""
+        return self._connected
 
     def connect(self) -> None:
         """Establish a secure MQTT connection to AWS IoT Core."""
@@ -35,9 +41,14 @@ class MqttPublisher:
             port=self._config.port,
         )
 
-        connection.connect().result(
-            timeout=self._config.connect_timeout_secs
-        )
+        try:
+            connection.connect().result(
+                timeout=self._config.connect_timeout_secs
+            )
+        except Exception:
+            self._connection = None
+            self._connected = False
+            raise
 
         self._connection = connection
         self._connected = True
@@ -45,11 +56,17 @@ class MqttPublisher:
     def publish_telemetry(self, message: TelemetryMessage) -> None:
         """Publish one ATM telemetry message."""
 
+        if not isinstance(message, TelemetryMessage):
+            raise TypeError("Expected a TelemetryMessage instance.")
+
         topic = f"atm/{message.atm_id}/telemetry"
         self._publish(topic, message.to_dict())
 
     def publish_alarm(self, event: AlarmEvent) -> None:
         """Publish one ATM alarm event."""
+
+        if not isinstance(event, AlarmEvent):
+            raise TypeError("Expected an AlarmEvent instance.")
 
         topic = f"atm/{event.atm_id}/alarms"
         self._publish(topic, event.to_dict())
