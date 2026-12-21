@@ -1,5 +1,6 @@
 
 import json
+from typing import Any
 
 from awscrt import mqtt
 from awsiot import mqtt_connection_builder
@@ -13,7 +14,7 @@ class MqttPublisher:
 
     def __init__(self, config: MqttConfig) -> None:
         self._config = config
-        self._connection = None
+        self._connection: Any | None = None
         self._connected = False
 
     @property
@@ -29,21 +30,25 @@ class MqttPublisher:
 
         self._config.validate_certificate_files()
 
-        connection = mqtt_connection_builder.mtls_from_path(
-            endpoint=self._config.endpoint,
-            cert_filepath=str(self._config.certificate_path),
-            pri_key_filepath=str(self._config.private_key_path),
-            ca_filepath=str(self._config.ca_path),
-            client_id=self._config.client_id,
-            clean_session=True,
-            keep_alive_secs=self._config.keep_alive_secs,
-            port=self._config.port,
-        )
+        self._connection = None
+        self._connected = False
 
         try:
+            connection = mqtt_connection_builder.mtls_from_path(
+                endpoint=self._config.endpoint,
+                cert_filepath=str(self._config.certificate_path),
+                pri_key_filepath=str(self._config.private_key_path),
+                ca_filepath=str(self._config.ca_path),
+                client_id=self._config.client_id,
+                clean_session=True,
+                keep_alive_secs=self._config.keep_alive_secs,
+                port=self._config.port,
+            )
+
             connection.connect().result(
                 timeout=self._config.connect_timeout_secs
             )
+
         except Exception:
             self._connection = None
             self._connected = False
@@ -70,7 +75,7 @@ class MqttPublisher:
         topic = f"atm/{event.atm_id}/alarms"
         self._publish(topic, event.to_dict())
 
-    def _publish(self, topic: str, payload: dict) -> None:
+    def _publish(self, topic: str, payload: dict[str, Any]) -> None:
         """Publish a JSON payload and wait for its acknowledgement."""
 
         if not self._connected or self._connection is None:
@@ -94,6 +99,8 @@ class MqttPublisher:
         """Disconnect cleanly from AWS IoT Core."""
 
         if not self._connected or self._connection is None:
+            self._connection = None
+            self._connected = False
             return
 
         connection = self._connection
@@ -110,5 +117,10 @@ class MqttPublisher:
         self.connect()
         return self
 
-    def __exit__(self, exc_type, exc_value, traceback) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: Any,
+    ) -> None:
         self.close()
