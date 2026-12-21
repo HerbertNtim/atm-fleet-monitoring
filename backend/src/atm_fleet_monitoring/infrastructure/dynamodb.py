@@ -4,7 +4,7 @@ from typing import Any
 from atm_fleet_monitoring.processing.message_processor import (
     TelemetryProcessingResult,
 )
-from atm_fleet_monitoring.schemas import AlarmEvent
+from atm_fleet_monitoring.schemas import AlarmEvent, FaultCode
 
 
 def _to_dynamodb_value(value: Any) -> Any:
@@ -57,7 +57,7 @@ class DynamoDBRepository:
             self._latest_table.put_item(
                 Item=item,
                 ConditionExpression=(
-                    "attribute_not_exists(#timestamp) " "OR #timestamp <= :timestamp"
+                    "attribute_not_exists(#timestamp) OR #timestamp < :timestamp"
                 ),
                 ExpressionAttributeNames={
                     "#timestamp": "timestamp",
@@ -96,3 +96,32 @@ class DynamoDBRepository:
             self._events_table.put_item(Item=item)
 
         return len(events)
+
+    def get_latest_status(self, atm_id: str) -> dict | None:
+        """Retrieve the latest stored status for an ATM."""
+        if not isinstance(atm_id, str) or not atm_id.strip():
+            raise ValueError("atm_id must be a non-empty string")
+
+        response = self.latest_table.get_item(
+            Key={"atm_id": atm_id},
+            ConsistentRead=True,
+        )
+
+        return response.get("Item")
+
+    def get_active_faults(self, atm_id: str) -> tuple[FaultCode, ...]:
+        """Retrieve the previously detected active faults for an ATM."""
+        item = self.get_latest_status(atm_id)
+
+        if item is None:
+            return ()
+
+        stored_faults = item.get("detected_faults", [])
+
+        if not isinstance(stored_faults, list):
+            raise ValueError("Stored detected_faults must be a list")
+
+        try:
+            return tuple(FaultCode(fault) for fault in stored_faults)
+        except ValueError as exc:
+            raise ValueError("DynamoDB contains an unknown fault code") from exc
