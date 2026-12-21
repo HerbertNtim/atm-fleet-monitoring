@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
@@ -86,9 +85,7 @@ class TestDatasetConfig:
             ValueError,
             match="timezone-aware",
         ):
-            make_config(
-                start_time=datetime(2026, 12, 1, 0, 0)
-            )
+            make_config(start_time=datetime(2026, 12, 1, 0, 0))
 
     @pytest.mark.parametrize(
         "duration",
@@ -275,11 +272,18 @@ class TestAtmDatasetGeneratorValidation:
             end_at=START_TIME + INTERVAL * 4,
         )
 
+        config = make_config(
+            duration=INTERVAL * 5,
+        )
+
         with pytest.raises(
             ValueError,
             match="Overlapping schedules",
         ):
-            make_generator(fault_schedule=(first, second))
+            make_generator(
+                fault_schedule=(first, second),
+                config=config,
+            )
 
     def test_allows_adjacent_same_fault_schedules(self) -> None:
         first = make_fault(
@@ -322,8 +326,7 @@ class TestAtmDatasetGeneration:
         ]
 
         actual_timestamps = [
-            entry.kwargs["timestamp"]
-            for entry in monitor.collect.call_args_list
+            entry.kwargs["timestamp"] for entry in monitor.collect.call_args_list
         ]
 
         assert actual_timestamps == expected_timestamps
