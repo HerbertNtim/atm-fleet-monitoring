@@ -1,3 +1,4 @@
+
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,8 +10,11 @@ import pytest
 from atm_fleet_monitoring.mqtt import replay_dataset
 from atm_fleet_monitoring.schemas import (
     AlarmEvent,
+    AtmStatus,
+    Connectivity,
     EventStatus,
     FaultCode,
+    HardwareStatus,
     Severity,
     TelemetryMessage,
 )
@@ -23,11 +27,11 @@ def valid_telemetry_record():
         message_id="msg-001",
         timestamp=datetime(2026, 12, 1, 0, 0, tzinfo=UTC),
         atm_id="ATM-001",
-        status="ONLINE",
+        status=AtmStatus.ONLINE,
         temperature_c=32.5,
         cash_level_pct=80.0,
-        connectivity="CONNECTED",
-        hardware_status="HEALTHY",
+        connectivity=Connectivity.CONNECTED,
+        hardware_status=HardwareStatus.HEALTHY,
     ).to_dict()
 
 
@@ -334,7 +338,7 @@ class TestMain:
         assert result == 0
         publisher_class.assert_called_once_with(config)
         replayer_class.assert_called_once_with(
-            publisher,
+            publisher = publisher,
             speed=300.0,
         )
         replayer.replay.assert_called_once()
