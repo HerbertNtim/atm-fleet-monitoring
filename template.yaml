@@ -1,0 +1,245 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Simulated ATM Fleet Monitoring System.
+  IoT telemetry ingestion, fault detection, alarm processing,
+  DynamoDB persistence, S3 archival and SNS notifications.
+
+Globals:
+  Function:
+    Runtime: python3.14
+    Timeout: 30
+    MemorySize: 256
+    Architectures:
+      - x86_64
+
+Resources:
+
+  # --------------------------------------------------
+  # DynamoDB: Latest ATM Status
+  # --------------------------------------------------
+
+  LatestStatusTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: atm_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: atm_id
+          KeyType: HASH
+
+  # --------------------------------------------------
+  # DynamoDB: ATM Alarm Events
+  # --------------------------------------------------
+
+  AlarmEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: atm_id
+          AttributeType: S
+        - AttributeName: event_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: atm_id
+          KeyType: HASH
+        - AttributeName: event_key
+          KeyType: RANGE
+
+  # --------------------------------------------------
+  # S3: Raw Telemetry Archive
+  # --------------------------------------------------
+
+  TelemetryArchiveBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireArchivedTelemetry
+            Status: Enabled
+            ExpirationInDays: 30
+
+  # --------------------------------------------------
+  # SNS: Critical Alarm Notifications
+  # --------------------------------------------------
+
+  AlarmNotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: ATM Fleet Critical Alerts
+
+  # --------------------------------------------------
+  # Shared Lambda Execution Role
+  # --------------------------------------------------
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+      Policies:
+        - PolicyName: AtmFleetResourceAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                Resource:
+                  - !GetAtt LatestStatusTable.Arn
+                  - !GetAtt AlarmEventsTable.Arn
+
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource:
+                  - !Sub "${TelemetryArchiveBucket.Arn}/*"
+
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource:
+                  - !Ref AlarmNotificationTopic
+
+  # --------------------------------------------------
+  # Lambda: Telemetry Processing
+  # --------------------------------------------------
+
+  TelemetryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Validates telemetry and independently detects ATM faults.
+      CodeUri: backend/src/
+      Handler: atm_fleet_monitoring.lambda_function.telemetry_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
+          ATM_EVENTS_TABLE_NAME: !Ref AlarmEventsTable
+          ATM_TELEMETRY_BUCKET_NAME: !Ref TelemetryArchiveBucket
+          ATM_ALARM_TOPIC_ARN: !Ref AlarmNotificationTopic
+
+  # --------------------------------------------------
+  # Lambda: Simulator Alarm Processing
+  # --------------------------------------------------
+
+  AlarmFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Stores alarm events reported by the ATM simulator.
+      CodeUri: backend/src/
+      Handler: atm_fleet_monitoring.lambda_function.alarm_handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
+          ATM_EVENTS_TABLE_NAME: !Ref AlarmEventsTable
+          ATM_TELEMETRY_BUCKET_NAME: !Ref TelemetryArchiveBucket
+          ATM_ALARM_TOPIC_ARN: !Ref AlarmNotificationTopic
+
+  # --------------------------------------------------
+  # IoT Rule: Telemetry
+  # --------------------------------------------------
+
+  TelemetryIngestionRule:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      RuleName: AtmTelemetryIngestion
+      TopicRulePayload:
+        Description: Routes ATM telemetry messages to the telemetry Lambda.
+        Sql: "SELECT * FROM 'atm/+/telemetry'"
+        AwsIotSqlVersion: "2016-03-23"
+        RuleDisabled: false
+        Actions:
+          - Lambda:
+              FunctionArn: !GetAtt TelemetryFunction.Arn
+
+  # --------------------------------------------------
+  # IoT Rule: Simulator Alarms
+  # --------------------------------------------------
+
+  AlarmIngestionRule:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      RuleName: AtmAlarmIngestion
+      TopicRulePayload:
+        Description: Routes simulator alarm messages to the alarm Lambda.
+        Sql: "SELECT * FROM 'atm/+/alarms'"
+        AwsIotSqlVersion: "2016-03-23"
+        RuleDisabled: false
+        Actions:
+          - Lambda:
+              FunctionArn: !GetAtt AlarmFunction.Arn
+
+  # --------------------------------------------------
+  # Permissions: AWS IoT -> Lambda
+  # --------------------------------------------------
+
+  TelemetryLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt TelemetryFunction.Arn
+      Principal: iot.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/AtmTelemetryIngestion
+
+  AlarmLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt AlarmFunction.Arn
+      Principal: iot.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/AtmAlarmIngestion
+
+Outputs:
+
+  LatestStatusTableName:
+    Description: DynamoDB table containing the latest ATM states.
+    Value: !Ref LatestStatusTable
+
+  AlarmEventsTableName:
+    Description: DynamoDB table containing ATM alarm events.
+    Value: !Ref AlarmEventsTable
+
+  TelemetryArchiveBucketName:
+    Description: S3 bucket storing raw telemetry.
+    Value: !Ref TelemetryArchiveBucket
+
+  AlarmNotificationTopicArn:
+    Description: SNS topic for critical alarm notifications.
+    Value: !Ref AlarmNotificationTopic
+
+  TelemetryFunctionName:
+    Value: !Ref TelemetryFunction
+
+  AlarmFunctionName:
+    Value: !Ref AlarmFunction
