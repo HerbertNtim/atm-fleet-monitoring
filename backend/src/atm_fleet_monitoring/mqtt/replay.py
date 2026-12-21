@@ -72,7 +72,13 @@ class DatasetReplayer:
         self,
         dataset: DatasetResult,
     ) -> list[ReplayMessage]:
-        """Combine and chronologically order telemetry and alarm messages."""
+        """Validate and chronologically order dataset messages."""
+
+        if not isinstance(dataset.telemetry, tuple):
+            raise TypeError("Dataset telemetry must be a tuple.")
+
+        if not isinstance(dataset.alarms, tuple):
+            raise TypeError("Dataset alarms must be a tuple.")
 
         messages: list[ReplayMessage] = []
 
@@ -82,6 +88,8 @@ class DatasetReplayer:
                     "Dataset telemetry must contain only "
                     "TelemetryMessage instances."
                 )
+
+            self._validate_timestamp(message.timestamp)
             messages.append(message)
 
         for event in dataset.alarms:
@@ -89,6 +97,8 @@ class DatasetReplayer:
                 raise TypeError(
                     "Dataset alarms must contain only AlarmEvent instances."
                 )
+
+            self._validate_timestamp(event.timestamp)
             messages.append(event)
 
         def sort_key(
@@ -110,6 +120,17 @@ class DatasetReplayer:
             )
 
         return sorted(messages, key=sort_key)
+
+    @staticmethod
+    def _validate_timestamp(timestamp: datetime) -> None:
+        """Ensure a message timestamp is timezone-aware."""
+
+        if (
+            not isinstance(timestamp, datetime)
+            or timestamp.tzinfo is None
+            or timestamp.utcoffset() is None
+        ):
+            raise ValueError("Message timestamps must be timezone-aware.")
 
     def replay(self, dataset: DatasetResult) -> ReplaySummary:
         """Replay a dataset while preserving its original event timestamps."""
