@@ -13,8 +13,29 @@ from atm_fleet_monitoring.schemas import AlarmEvent, TelemetryMessage
 from atm_fleet_monitoring.simulator.dataset import DatasetResult
 
 
+def _load_json_file(path: Path) -> Any:
+    """Load JSON data and provide file-specific errors."""
+
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            return json.load(file)
+
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"Invalid JSON in {path}: {exc}"
+        ) from exc
+
+
 def load_dataset(data_dir: Path) -> DatasetResult:
     """Load and validate exported telemetry and alarm JSON files."""
+
+    if not isinstance(data_dir, Path):
+        raise TypeError("Data directory must be a pathlib.Path.")
+
+    if not data_dir.is_dir():
+        raise NotADirectoryError(
+            f"Dataset directory not found: {data_dir}"
+        )
 
     telemetry_path = data_dir / "telemetry.json"
     alarms_path = data_dir / "alarms.json"
@@ -23,11 +44,8 @@ def load_dataset(data_dir: Path) -> DatasetResult:
         if not path.is_file():
             raise FileNotFoundError(f"Dataset file not found: {path}")
 
-    with telemetry_path.open("r", encoding="utf-8") as file:
-        telemetry_data: Any = json.load(file)
-
-    with alarms_path.open("r", encoding="utf-8") as file:
-        alarms_data: Any = json.load(file)
+    telemetry_data = _load_json_file(telemetry_path)
+    alarms_data = _load_json_file(alarms_path)
 
     if not isinstance(telemetry_data, list):
         raise ValueError("telemetry.json must contain a JSON array.")
@@ -35,7 +53,7 @@ def load_dataset(data_dir: Path) -> DatasetResult:
     if not isinstance(alarms_data, list):
         raise ValueError("alarms.json must contain a JSON array.")
 
-    telemetry_records = []
+    telemetry_records: list[TelemetryMessage] = []
 
     for index, record in enumerate(telemetry_data):
         if not isinstance(record, dict):
@@ -44,9 +62,14 @@ def load_dataset(data_dir: Path) -> DatasetResult:
                 "expected a JSON object."
             )
 
-        telemetry_records.append(TelemetryMessage.from_dict(record))
+        try:
+            telemetry_records.append(TelemetryMessage.from_dict(record))
+        except (ValueError, TypeError, KeyError) as exc:
+            raise ValueError(
+                f"Invalid telemetry record at index {index}: {exc}"
+            ) from exc
 
-    alarm_records = []
+    alarm_records: list[AlarmEvent] = []
 
     for index, record in enumerate(alarms_data):
         if not isinstance(record, dict):
@@ -55,7 +78,12 @@ def load_dataset(data_dir: Path) -> DatasetResult:
                 "expected a JSON object."
             )
 
-        alarm_records.append(AlarmEvent.from_dict(record))
+        try:
+            alarm_records.append(AlarmEvent.from_dict(record))
+        except (ValueError, TypeError, KeyError) as exc:
+            raise ValueError(
+                f"Invalid alarm record at index {index}: {exc}"
+            ) from exc
 
     return DatasetResult(
         telemetry=tuple(telemetry_records),
@@ -131,31 +159,29 @@ def main() -> int:
     try:
         dataset = load_dataset(args.data_dir)
 
-        total_messages = len(dataset.telemetry) + len(dataset.alarms)
-
-        print("ATM Fleet MQTT Dataset Replay")
-        print("=" * 40)
-        print(f"Data directory: {args.data_dir}")
-        print(f"Telemetry records: {len(dataset.telemetry):,}")
-        print(f"Alarm events: {len(dataset.alarms):,}")
-        print(f"Total messages: {total_messages:,}")
-        print(f"Replay speed: {args.speed:g}x")
-
-        if total_messages == 0:
-            print("\nDataset is empty. Nothing to replay.")
-            return 0
-
-        config = MqttConfig.from_env()
-
-    except json.JSONDecodeError as exc:
-        print(
-            f"\nInvalid JSON in dataset: {exc}",
-            file=sys.stderr,
-        )
+    except (ValueError, TypeError, FileNotFoundError, OSError) as exc:
+        print(f"\nDataset loading failed: {exc}", file=sys.stderr)
         return 1
 
-    except (ValueError, FileNotFoundError, OSError) as exc:
-        print(f"\nReplay setup failed: {exc}", file=sys.stderr)
+    total_messages = len(dataset.telemetry) + len(dataset.alarms)
+
+    print("ATM Fleet MQTT Dataset Replay")
+    print("=" * 40)
+    print(f"Data directory: {args.data_dir}")
+    print(f"Telemetry records: {len(dataset.telemetry):,}")
+    print(f"Alarm events: {len(dataset.alarms):,}")
+    print(f"Total messages: {total_messages:,}")
+    print(f"Replay speed: {args.speed:g}x")
+
+    if total_messages == 0:
+        print("\nDataset is empty. Nothing to replay.")
+        return 0
+
+    try:
+        config = MqttConfig.from_env()
+
+    except (ValueError, TypeError, OSError) as exc:
+        print(f"\nAWS IoT configuration failed: {exc}", file=sys.stderr)
         return 1
 
     try:
@@ -172,7 +198,7 @@ def main() -> int:
         return 0 if summary.successful else 1
 
     except Exception as exc:
-        print(f"\nReplay failed: {exc}", file=sys.stderr)
+        print(f"\nMQTT replay execution failed: {exc}", file=sys.stderr)
         return 1
 
 

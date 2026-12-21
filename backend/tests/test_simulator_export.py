@@ -19,7 +19,6 @@ from atm_fleet_monitoring.schemas import (
 from atm_fleet_monitoring.simulator.dataset import DatasetResult
 from atm_fleet_monitoring.simulator.export import export_dataset
 
-
 TIMESTAMP = datetime(2026, 12, 1, 0, 0, tzinfo=UTC)
 
 

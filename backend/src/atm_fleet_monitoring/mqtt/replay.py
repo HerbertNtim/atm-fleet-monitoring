@@ -4,13 +4,12 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import TypeAlias
 
 from atm_fleet_monitoring.mqtt.publisher import MqttPublisher
 from atm_fleet_monitoring.schemas import AlarmEvent, TelemetryMessage
 from atm_fleet_monitoring.simulator.dataset import DatasetResult
 
-ReplayMessage: TypeAlias = TelemetryMessage | AlarmEvent
+type ReplayMessage = TelemetryMessage | AlarmEvent
 
 
 @dataclass(frozen=True, slots=True)

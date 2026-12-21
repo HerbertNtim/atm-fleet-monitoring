@@ -1,11 +1,11 @@
 import random
 from collections.abc import Sequence
+from datetime import datetime
 
 from atm_fleet_monitoring.schemas import TelemetryMessage
 from atm_fleet_monitoring.simulator.config import AtmConfig
 from atm_fleet_monitoring.simulator.generator import AtmTelemetryGenerator
 from atm_fleet_monitoring.simulator.scenarios import FaultScenarioManager
-from datetime import datetime
 
 
 class AtmFleetGenerator:
