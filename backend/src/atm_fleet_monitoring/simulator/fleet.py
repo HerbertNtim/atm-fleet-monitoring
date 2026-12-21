@@ -37,6 +37,12 @@ class AtmFleetGenerator:
             for index, config in enumerate(configs)
         )
 
-    def generate(self, timestamp: datetime | None = None) -> tuple[TelemetryMessage, ...]:
+    def generate(
+    self,
+    timestamp: datetime | None = None,
+    ) -> tuple[TelemetryMessage, ...]:
         """Generate one telemetry message for every ATM in the fleet."""
-        return tuple(generator.generate(timestamp=timestamp) for generator in self._generators)
+        return tuple(
+            generator.generate(timestamp=timestamp)
+            for generator in self._generators
+        )
