@@ -493,8 +493,14 @@ class TestDatasetReplayerFailures:
             replayer.replay([])
 
     def test_rejects_naive_message_timestamp(self, replayer):
-        naive_message = make_telemetry(
-            timestamp=datetime(2026, 12, 1, 10, 0),
+        naive_message = object.__new__(TelemetryMessage)
+
+        object.__setattr__(naive_message, "message_id", "msg-naive")
+        object.__setattr__(naive_message, "atm_id", "ATM-001")
+        object.__setattr__(
+            naive_message,
+            "timestamp",
+            datetime(2026, 12, 1, 10, 0),
         )
 
         with pytest.raises(
