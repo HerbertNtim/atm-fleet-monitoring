@@ -1,4 +1,3 @@
-
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 
@@ -15,8 +14,16 @@ Globals:
     Architectures:
       - x86_64
 
-Resources:
+Parameters:
+  RuleNamePrefix:
+    Type: String
+    Default: AtmFleetMonitoring
+    Description: Unique alphanumeric or underscore prefix for AWS IoT rules.
+    AllowedPattern: "^[a-zA-Z0-9_]+$"
+    MinLength: 1
+    MaxLength: 40
 
+Resources:
   # --------------------------------------------------
   # DynamoDB: Latest ATM Status
   # --------------------------------------------------
@@ -83,10 +90,10 @@ Resources:
       DisplayName: ATM Fleet Critical Alerts
 
   # --------------------------------------------------
-  # Shared Lambda Execution Role
+  # IAM: Telemetry Lambda Execution Role
   # --------------------------------------------------
 
-  LambdaExecutionRole:
+  TelemetryLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -98,35 +105,63 @@ Resources:
                 - lambda.amazonaws.com
             Action:
               - sts:AssumeRole
-
       ManagedPolicyArns:
         - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-
       Policies:
-        - PolicyName: AtmFleetResourceAccess
+        - PolicyName: TelemetryResourceAccess
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-
               - Effect: Allow
                 Action:
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                 Resource:
                   - !GetAtt LatestStatusTable.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource:
                   - !GetAtt AlarmEventsTable.Arn
-
               - Effect: Allow
                 Action:
                   - s3:PutObject
                 Resource:
                   - !Sub "${TelemetryArchiveBucket.Arn}/*"
-
               - Effect: Allow
                 Action:
                   - sns:Publish
                 Resource:
                   - !Ref AlarmNotificationTopic
+
+  # --------------------------------------------------
+  # IAM: Alarm Lambda Execution Role
+  # --------------------------------------------------
+
+  AlarmLambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: AlarmEventWriteAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource:
+                  - !GetAtt AlarmEventsTable.Arn
 
   # --------------------------------------------------
   # Lambda: Telemetry Processing
@@ -138,7 +173,7 @@ Resources:
       Description: Validates telemetry and independently detects ATM faults.
       CodeUri: backend/src/
       Handler: atm_fleet_monitoring.lambda_function.telemetry_handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !GetAtt TelemetryLambdaExecutionRole.Arn
       Environment:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
@@ -156,13 +191,11 @@ Resources:
       Description: Stores alarm events reported by the ATM simulator.
       CodeUri: backend/src/
       Handler: atm_fleet_monitoring.lambda_function.alarm_handler
-      Role: !GetAtt LambdaExecutionRole.Arn
+      Role: !GetAtt AlarmLambdaExecutionRole.Arn
       Environment:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
           ATM_EVENTS_TABLE_NAME: !Ref AlarmEventsTable
-          ATM_TELEMETRY_BUCKET_NAME: !Ref TelemetryArchiveBucket
-          ATM_ALARM_TOPIC_ARN: !Ref AlarmNotificationTopic
 
   # --------------------------------------------------
   # IoT Rule: Telemetry
@@ -171,7 +204,7 @@ Resources:
   TelemetryIngestionRule:
     Type: AWS::IoT::TopicRule
     Properties:
-      RuleName: AtmTelemetryIngestion
+      RuleName: !Sub "${RuleNamePrefix}_AtmTelemetryIngestion"
       TopicRulePayload:
         Description: Routes ATM telemetry messages to the telemetry Lambda.
         Sql: "SELECT * FROM 'atm/+/telemetry'"
@@ -188,7 +221,7 @@ Resources:
   AlarmIngestionRule:
     Type: AWS::IoT::TopicRule
     Properties:
-      RuleName: AtmAlarmIngestion
+      RuleName: !Sub "${RuleNamePrefix}_AtmAlarmIngestion"
       TopicRulePayload:
         Description: Routes simulator alarm messages to the alarm Lambda.
         Sql: "SELECT * FROM 'atm/+/alarms'"
@@ -209,7 +242,7 @@ Resources:
       FunctionName: !GetAtt TelemetryFunction.Arn
       Principal: iot.amazonaws.com
       SourceAccount: !Ref AWS::AccountId
-      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/AtmTelemetryIngestion
+      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/${RuleNamePrefix}_AtmTelemetryIngestion
 
   AlarmLambdaPermission:
     Type: AWS::Lambda::Permission
@@ -218,10 +251,9 @@ Resources:
       FunctionName: !GetAtt AlarmFunction.Arn
       Principal: iot.amazonaws.com
       SourceAccount: !Ref AWS::AccountId
-      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/AtmAlarmIngestion
+      SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/${RuleNamePrefix}_AtmAlarmIngestion
 
 Outputs:
-
   LatestStatusTableName:
     Description: DynamoDB table containing the latest ATM states.
     Value: !Ref LatestStatusTable
