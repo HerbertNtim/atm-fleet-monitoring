@@ -1,5 +1,8 @@
+
 from decimal import Decimal
 from typing import Any
+
+from boto3.dynamodb.conditions import Key
 
 from atm_fleet_monitoring.processing.message_processor import (
     TelemetryProcessingResult,
@@ -25,7 +28,7 @@ def _to_dynamodb_value(value: Any) -> Any:
 
 
 class DynamoDBRepository:
-    """Persist ATM status and alarm events in DynamoDB."""
+    """Persist and retrieve ATM status and alarm events."""
 
     def __init__(
         self,
@@ -90,27 +93,91 @@ class DynamoDBRepository:
 
         for event in events:
             item = event.to_dict()
-
             item["event_key"] = f"{event.timestamp.isoformat()}#{event.event_id}"
-
             self._events_table.put_item(Item=item)
 
         return len(events)
 
     def get_latest_status(self, atm_id: str) -> dict | None:
         """Retrieve the latest stored status for an ATM."""
+
         if not isinstance(atm_id, str) or not atm_id.strip():
             raise ValueError("atm_id must be a non-empty string")
 
-        response = self.latest_table.get_item(
+        response = self._latest_table.get_item(
             Key={"atm_id": atm_id},
             ConsistentRead=True,
         )
 
         return response.get("Item")
 
+    def list_latest_statuses(self) -> list[dict]:
+        """Retrieve the latest status of every ATM, handling pagination."""
+
+        items: list[dict] = []
+        scan_kwargs: dict[str, Any] = {}
+
+        while True:
+            response = self._latest_table.scan(**scan_kwargs)
+            items.extend(response.get("Items", []))
+
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+
+            scan_kwargs["ExclusiveStartKey"] = last_key
+
+        return items
+
+    def get_alarm_events(self, atm_id: str) -> list[dict]:
+        """Retrieve all alarm events for one ATM, newest first."""
+
+        if not isinstance(atm_id, str) or not atm_id.strip():
+            raise ValueError("atm_id must be a non-empty string")
+
+        items: list[dict] = []
+        query_kwargs: dict[str, Any] = {
+            "KeyConditionExpression": Key("atm_id").eq(atm_id),
+            "ScanIndexForward": False,
+        }
+
+        while True:
+            response = self._events_table.query(**query_kwargs)
+            items.extend(response.get("Items", []))
+
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+
+            query_kwargs["ExclusiveStartKey"] = last_key
+
+        return items
+
+    def list_alarm_events(self) -> list[dict]:
+        """Retrieve all fleet alarm events, newest first."""
+
+        items: list[dict] = []
+        scan_kwargs: dict[str, Any] = {}
+
+        while True:
+            response = self._events_table.scan(**scan_kwargs)
+            items.extend(response.get("Items", []))
+
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+
+            scan_kwargs["ExclusiveStartKey"] = last_key
+
+        return sorted(
+            items,
+            key=lambda item: item.get("event_key", ""),
+            reverse=True,
+        )
+
     def get_active_faults(self, atm_id: str) -> tuple[FaultCode, ...]:
         """Retrieve the previously detected active faults for an ATM."""
+
         item = self.get_latest_status(atm_id)
 
         if item is None:
