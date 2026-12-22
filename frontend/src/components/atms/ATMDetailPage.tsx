@@ -6,6 +6,7 @@ import {
   Wallet,
   Wifi,
   Cpu,
+  LucideIcon,
   Database,
   AlertCircle,
 } from "lucide-react";
@@ -203,7 +204,7 @@ function MetricCard({
 }: {
   label: string;
   value: string;
-  icon: typeof Thermometer;
+  icon: LucideIcon;
   description: string;
   warning?: boolean;
 }) {

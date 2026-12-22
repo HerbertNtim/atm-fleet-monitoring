@@ -14,7 +14,7 @@ export const mockFleetSummary: FleetSummary = {
     { faultCode: "LOW_CASH", atmCount: 4 },
     { faultCode: "NETWORK_DISCONNECTED", atmCount: 2 },
     { faultCode: "HARDWARE_FAULT", atmCount: 1 },
-    { faultCode: "SENSOR_READING_INVALID", atmCount: 2 },
+    { faultCode: "SENSOR_READING_INVALID", atmCount: 1 },
   ],
 };
 
