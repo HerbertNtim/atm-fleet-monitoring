@@ -4,7 +4,8 @@ from unittest.mock import Mock
 import pytest
 
 from atm_fleet_monitoring.application.handlers import (
-    ApplicationServices,
+    AlarmApplicationServices,
+    TelemetryApplicationServices,
     process_alarm_event,
     process_telemetry_event,
 )
@@ -18,12 +19,20 @@ from atm_fleet_monitoring.schemas import (
 
 
 @pytest.fixture
-def services():
-    return ApplicationServices(
+def telemetry_services():
+    return TelemetryApplicationServices(
         processor=MessageProcessor(),
         repository=Mock(),
         archive=Mock(),
         notifier=Mock(),
+    )
+
+
+@pytest.fixture
+def alarm_services():
+    return AlarmApplicationServices(
+        processor=MessageProcessor(),
+        repository=Mock(),
     )
 
 
@@ -64,7 +73,8 @@ def make_alarm():
     ).to_dict()
 
 
-def test_processes_normal_telemetry(services):
+def test_processes_normal_telemetry(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = None
     services.repository.get_active_faults.return_value = ()
     services.archive.archive_telemetry.return_value = (
@@ -88,7 +98,8 @@ def test_processes_normal_telemetry(services):
     services.notifier.notify.assert_not_called()
 
 
-def test_detects_and_processes_high_temperature(services):
+def test_detects_and_processes_high_temperature(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = None
     services.repository.get_active_faults.return_value = ()
     services.archive.archive_telemetry.return_value = "archive-key"
@@ -99,16 +110,15 @@ def test_detects_and_processes_high_temperature(services):
         services,
     )
 
-    assert result["detected_faults"] == [
-        FaultCode.HIGH_TEMPERATURE.value
-    ]
+    assert result["detected_faults"] == [FaultCode.HIGH_TEMPERATURE.value]
     assert result["alarm_events_created"] == 1
 
     services.repository.save_alarm_events.assert_called_once()
     services.notifier.notify.assert_called_once()
 
 
-def test_does_not_process_duplicate_message(services):
+def test_does_not_process_duplicate_message(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = {
         "message_id": "msg-001",
         "timestamp": "2026-12-01T10:00:00+00:00",
@@ -126,7 +136,8 @@ def test_does_not_process_duplicate_message(services):
     services.repository.save_latest_status.assert_not_called()
 
 
-def test_does_not_process_stale_message(services):
+def test_does_not_process_stale_message(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = {
         "message_id": "msg-002",
         "timestamp": "2026-12-01T11:00:00+00:00",
@@ -141,7 +152,8 @@ def test_does_not_process_stale_message(services):
     services.archive.archive_telemetry.assert_not_called()
 
 
-def test_handles_race_when_saving_latest_status(services):
+def test_handles_race_when_saving_latest_status(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = None
     services.repository.get_active_faults.return_value = ()
     services.archive.archive_telemetry.return_value = "archive-key"
@@ -157,11 +169,10 @@ def test_handles_race_when_saving_latest_status(services):
     services.notifier.notify.assert_not_called()
 
 
-def test_uses_previously_active_faults(services):
+def test_uses_previously_active_faults(telemetry_services):
+    services = telemetry_services
     services.repository.get_latest_status.return_value = None
-    services.repository.get_active_faults.return_value = (
-        FaultCode.HIGH_TEMPERATURE,
-    )
+    services.repository.get_active_faults.return_value = (FaultCode.HIGH_TEMPERATURE,)
     services.archive.archive_telemetry.return_value = "archive-key"
     services.repository.save_latest_status.return_value = True
 
@@ -172,39 +183,37 @@ def test_uses_previously_active_faults(services):
 
     assert result["status"] == "processed"
 
-    services.repository.get_active_faults.assert_called_once_with(
-        "ATM-001"
-    )
+    services.repository.get_active_faults.assert_called_once_with("ATM-001")
 
     saved_result = services.repository.save_latest_status.call_args.args[0]
 
     assert saved_result.detected_faults == ()
 
 
-def test_stores_simulator_alarm_event(services):
-    result = process_alarm_event(make_alarm(), services)
+def test_stores_simulator_alarm_event(alarm_services):
+    result = process_alarm_event(make_alarm(), alarm_services)
 
     assert result["status"] == "stored"
     assert result["atm_id"] == "ATM-001"
     assert result["fault_code"] == "HIGH_TEMPERATURE"
 
-    services.repository.save_alarm_events.assert_called_once()
-    services.notifier.notify.assert_not_called()
+    alarm_services.repository.save_alarm_events.assert_called_once()
+    alarm_services.repository.get_latest_status.assert_not_called()
 
 
-def test_rejects_non_mapping_telemetry(services):
+def test_rejects_non_mapping_telemetry(telemetry_services):
     with pytest.raises(TypeError):
-        process_telemetry_event([], services)
+        process_telemetry_event([], telemetry_services)
 
 
-def test_rejects_invalid_telemetry(services):
+def test_rejects_invalid_telemetry(telemetry_services):
     with pytest.raises((ValueError, TypeError)):
         process_telemetry_event(
             {"atm_id": "ATM-001"},
-            services,
+            telemetry_services,
         )
 
 
-def test_rejects_non_mapping_alarm(services):
+def test_rejects_non_mapping_alarm(alarm_services):
     with pytest.raises(TypeError):
-        process_alarm_event([], services)
+        process_alarm_event([], alarm_services)

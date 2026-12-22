@@ -1,3 +1,4 @@
+
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,11 +12,17 @@ from atm_fleet_monitoring.schemas import TelemetryMessage
 
 
 @dataclass(frozen=True)
-class ApplicationServices:
+class TelemetryApplicationServices:
     processor: MessageProcessor
     repository: DynamoDBRepository
     archive: S3TelemetryArchive
     notifier: SnsAlarmNotifier
+
+
+@dataclass(frozen=True)
+class AlarmApplicationServices:
+    processor: MessageProcessor
+    repository: DynamoDBRepository
 
 
 def _parse_timestamp(value: Any) -> datetime:
@@ -35,13 +42,12 @@ def _parse_timestamp(value: Any) -> datetime:
 
 def process_telemetry_event(
     event: Mapping[str, Any],
-    services: ApplicationServices,
+    services: TelemetryApplicationServices,
 ) -> dict[str, Any]:
     """Process one telemetry message received from AWS IoT Core."""
     if not isinstance(event, Mapping):
         raise TypeError("event must be a mapping")
 
-    # Validate the incoming message before accessing its ATM identifier.
     telemetry = TelemetryMessage.from_dict(dict(event))
 
     latest = services.repository.get_latest_status(telemetry.atm_id)
@@ -106,7 +112,7 @@ def process_telemetry_event(
 
 def process_alarm_event(
     event: Mapping[str, Any],
-    services: ApplicationServices,
+    services: AlarmApplicationServices,
 ) -> dict[str, Any]:
     """Store an alarm message received from the simulator."""
     if not isinstance(event, Mapping):
