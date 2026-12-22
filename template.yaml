@@ -1,10 +1,12 @@
+
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 
 Description: >
   Simulated ATM Fleet Monitoring System.
   IoT telemetry ingestion, fault detection, alarm processing,
-  DynamoDB persistence, S3 archival and SNS notifications.
+  DynamoDB persistence, S3 archival, SNS notifications,
+  and AppSync GraphQL dashboard API.
 
 Globals:
   Function:
@@ -164,6 +166,42 @@ Resources:
                   - !GetAtt AlarmEventsTable.Arn
 
   # --------------------------------------------------
+  # IAM: GraphQL Lambda Execution Role
+  # --------------------------------------------------
+
+  GraphQLLambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: GraphQLDynamoDBReadAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt LatestStatusTable.Arn
+              - Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt AlarmEventsTable.Arn
+
+  # --------------------------------------------------
   # Lambda: Telemetry Processing
   # --------------------------------------------------
 
@@ -196,6 +234,297 @@ Resources:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
           ATM_EVENTS_TABLE_NAME: !Ref AlarmEventsTable
+
+  # --------------------------------------------------
+  # Lambda: GraphQL Dashboard Resolvers
+  # --------------------------------------------------
+
+  GraphQLFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Resolves AppSync dashboard queries using DynamoDB.
+      CodeUri: backend/src/
+      Handler: atm_fleet_monitoring.graphql_function.graphql_handler
+      Role: !GetAtt GraphQLLambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
+          ATM_EVENTS_TABLE_NAME: !Ref AlarmEventsTable
+
+  # --------------------------------------------------
+  # AppSync: GraphQL API
+  # --------------------------------------------------
+
+  GraphQLApi:
+    Type: AWS::AppSync::GraphQLApi
+    Properties:
+      Name: AtmFleetMonitoringApi
+      AuthenticationType: API_KEY
+      XrayEnabled: false
+
+  # --------------------------------------------------
+  # AppSync: API Key
+  # --------------------------------------------------
+
+  GraphQLApiKey:
+    Type: AWS::AppSync::ApiKey
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      Description: Temporary key for the synthetic ATM dashboard demonstration.
+      Expires: 1800489600
+
+  # --------------------------------------------------
+  # AppSync: GraphQL Schema
+  # --------------------------------------------------
+
+  GraphQLSchema:
+    Type: AWS::AppSync::GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      Definition: |
+        schema {
+          query: Query
+        }
+
+        type Query {
+          fleetStatus: [AtmStatus!]!
+          atmStatus(atmId: ID!): AtmStatus
+          alarmEvents: [AlarmEvent!]!
+          atmAlarmEvents(atmId: ID!): [AlarmEvent!]!
+          fleetSummary: FleetSummary!
+        }
+
+        type AtmStatus {
+          atmId: ID!
+          messageId: ID!
+          timestamp: AWSDateTime!
+          status: AtmOperationalStatus!
+          temperatureC: Float
+          cashLevelPct: Float!
+          connectivity: Connectivity!
+          hardwareStatus: HardwareStatus!
+          detectedFaults: [FaultCode!]!
+          dataSource: String!
+        }
+
+        type AlarmEvent {
+          eventId: ID!
+          timestamp: AWSDateTime!
+          atmId: ID!
+          faultCode: FaultCode!
+          severity: AlarmSeverity!
+          eventStatus: EventStatus!
+          message: String!
+          dataSource: String!
+        }
+
+        type FleetSummary {
+          totalAtms: Int!
+          onlineAtms: Int!
+          offlineAtms: Int!
+          degradedAtms: Int!
+          faultCounts: [FaultCount!]!
+        }
+
+        type FaultCount {
+          faultCode: FaultCode!
+          atmCount: Int!
+        }
+
+        enum AtmOperationalStatus {
+          ONLINE
+          OFFLINE
+          DEGRADED
+        }
+
+        enum Connectivity {
+          CONNECTED
+          DISCONNECTED
+        }
+
+        enum HardwareStatus {
+          HEALTHY
+          FAULT
+        }
+
+        enum FaultCode {
+          HIGH_TEMPERATURE
+          LOW_CASH
+          NETWORK_DISCONNECTED
+          HARDWARE_FAULT
+          SENSOR_READING_INVALID
+        }
+
+        enum AlarmSeverity {
+          WARNING
+          CRITICAL
+        }
+
+        enum EventStatus {
+          ACTIVE
+          RESOLVED
+        }
+
+  # --------------------------------------------------
+  # IAM: AppSync -> GraphQL Lambda
+  # --------------------------------------------------
+
+  AppSyncLambdaInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - appsync.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeGraphQLLambda
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource:
+                  - !GetAtt GraphQLFunction.Arn
+
+  # --------------------------------------------------
+  # AppSync: Lambda Data Source
+  # --------------------------------------------------
+
+  GraphQLLambdaDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      Name: GraphQLLambdaDataSource
+      Description: Python Lambda resolver for ATM dashboard queries.
+      Type: AWS_LAMBDA
+      ServiceRoleArn: !GetAtt AppSyncLambdaInvokeRole.Arn
+      LambdaConfig:
+        LambdaFunctionArn: !GetAtt GraphQLFunction.Arn
+
+  # --------------------------------------------------
+  # AppSync: Query Resolvers
+  # --------------------------------------------------
+
+  FleetStatusResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn:
+      - GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      TypeName: Query
+      FieldName: fleetStatus
+      DataSourceName: !GetAtt GraphQLLambdaDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "info": {
+              "fieldName": "$ctx.info.fieldName"
+            },
+            "arguments": $util.toJson($ctx.arguments)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  AtmStatusResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn:
+      - GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      TypeName: Query
+      FieldName: atmStatus
+      DataSourceName: !GetAtt GraphQLLambdaDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "info": {
+              "fieldName": "$ctx.info.fieldName"
+            },
+            "arguments": $util.toJson($ctx.arguments)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  AlarmEventsResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn:
+      - GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      TypeName: Query
+      FieldName: alarmEvents
+      DataSourceName: !GetAtt GraphQLLambdaDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "info": {
+              "fieldName": "$ctx.info.fieldName"
+            },
+            "arguments": $util.toJson($ctx.arguments)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  AtmAlarmEventsResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn:
+      - GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      TypeName: Query
+      FieldName: atmAlarmEvents
+      DataSourceName: !GetAtt GraphQLLambdaDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "info": {
+              "fieldName": "$ctx.info.fieldName"
+            },
+            "arguments": $util.toJson($ctx.arguments)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
+
+  FleetSummaryResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn:
+      - GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQLApi.ApiId
+      TypeName: Query
+      FieldName: fleetSummary
+      DataSourceName: !GetAtt GraphQLLambdaDataSource.Name
+      RequestMappingTemplate: |
+        {
+          "version": "2018-05-29",
+          "operation": "Invoke",
+          "payload": {
+            "info": {
+              "fieldName": "$ctx.info.fieldName"
+            },
+            "arguments": $util.toJson($ctx.arguments)
+          }
+        }
+      ResponseMappingTemplate: |
+        $util.toJson($ctx.result)
 
   # --------------------------------------------------
   # IoT Rule: Telemetry
@@ -253,6 +582,19 @@ Resources:
       SourceAccount: !Ref AWS::AccountId
       SourceArn: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:rule/${RuleNamePrefix}_AtmAlarmIngestion
 
+  # --------------------------------------------------
+  # Permission: AppSync -> GraphQL Lambda
+  # --------------------------------------------------
+
+  GraphQLLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt GraphQLFunction.Arn
+      Principal: appsync.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !GetAtt GraphQLApi.Arn
+
 Outputs:
   LatestStatusTableName:
     Description: DynamoDB table containing the latest ATM states.
@@ -275,3 +617,15 @@ Outputs:
 
   AlarmFunctionName:
     Value: !Ref AlarmFunction
+
+  GraphQLFunctionName:
+    Description: Lambda function used by AppSync.
+    Value: !Ref GraphQLFunction
+
+  GraphQLApiId:
+    Description: AppSync GraphQL API identifier.
+    Value: !GetAtt GraphQLApi.ApiId
+
+  GraphQLApiUrl:
+    Description: AppSync GraphQL endpoint.
+    Value: !GetAtt GraphQLApi.GraphQLUrl
