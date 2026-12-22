@@ -1,0 +1,83 @@
+
+schema {
+  query: Query
+}
+
+type Query {
+  fleetStatus: [AtmStatus!]!
+  atmStatus(atmId: ID!): AtmStatus
+  alarmEvents: [AlarmEvent!]!
+  atmAlarmEvents(atmId: ID!): [AlarmEvent!]!
+  fleetSummary: FleetSummary!
+}
+
+type AtmStatus {
+  atmId: ID!
+  messageId: ID!
+  timestamp: AWSDateTime!
+  status: AtmOperationalStatus!
+  temperatureC: Float
+  cashLevelPct: Float!
+  connectivity: Connectivity!
+  hardwareStatus: HardwareStatus!
+  detectedFaults: [FaultCode!]!
+  dataSource: String!
+}
+
+type AlarmEvent {
+  eventId: ID!
+  timestamp: AWSDateTime!
+  atmId: ID!
+  faultCode: FaultCode!
+  severity: AlarmSeverity!
+  eventStatus: EventStatus!
+  message: String!
+  dataSource: String!
+}
+
+type FleetSummary {
+  totalAtms: Int!
+  onlineAtms: Int!
+  offlineAtms: Int!
+  degradedAtms: Int!
+  faultCounts: [FaultCount!]!
+}
+
+type FaultCount {
+  faultCode: FaultCode!
+  atmCount: Int!
+}
+
+enum AtmOperationalStatus {
+  ONLINE
+  OFFLINE
+  DEGRADED
+}
+
+enum Connectivity {
+  CONNECTED
+  DISCONNECTED
+}
+
+enum HardwareStatus {
+  HEALTHY
+  FAULT
+}
+
+enum FaultCode {
+  HIGH_TEMPERATURE
+  LOW_CASH
+  NETWORK_DISCONNECTED
+  HARDWARE_FAULT
+  SENSOR_READING_INVALID
+}
+
+enum AlarmSeverity {
+  WARNING
+  CRITICAL
+}
+
+enum EventStatus {
+  ACTIVE
+  RESOLVED
+}
