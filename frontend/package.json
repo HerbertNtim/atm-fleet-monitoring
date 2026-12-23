@@ -15,7 +15,8 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
