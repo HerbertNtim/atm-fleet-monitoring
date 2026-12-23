@@ -1,17 +1,12 @@
-import type { Metadata } from "next";
-import { Bell } from "lucide-react";
-import { PagePlaceholder } from "@/components/PagePlaceholder";
 
-export const metadata: Metadata = {
-  title: "Alarm Events",
+import { mockAlarmEvents } from "@/lib/mock-data";
+import { AlarmEventsView } from "@/components/alarms/AlarmEventsView";
+
+export const metadata = {
+  title: "Alarm Events | ATM Fleet Monitoring",
+  description: "Monitor and inspect simulated ATM alarm events.",
 };
 
-export default function AlarmEventsPage() {
-  return (
-    <PagePlaceholder
-      title="Alarm Events"
-      description="Review detected faults, investigate critical alerts and track resolved events."
-      icon={Bell}
-    />
-  );
+export default function AlarmsPage() {
+  return <AlarmEventsView events={mockAlarmEvents} />;
 }
