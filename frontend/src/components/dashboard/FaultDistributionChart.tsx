@@ -26,7 +26,7 @@ export function FaultDistributionChart({
   }));
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
       <div className="mb-5">
         <h2 className="text-base font-semibold text-slate-900">
           Fault Distribution
@@ -78,7 +78,7 @@ export function FaultDistributionChart({
 
               <Bar
                 dataKey="count"
-                fill="#3b82f6"
+                fill="#eab308"
                 radius={[0, 5, 5, 0]}
                 barSize={19}
               />

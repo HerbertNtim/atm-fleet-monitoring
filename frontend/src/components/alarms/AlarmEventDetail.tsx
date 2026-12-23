@@ -37,13 +37,13 @@ export function AlarmDetailView({ event }: AlarmDetailViewProps) {
     <div className="mx-auto max-w-4xl space-y-6">
       <Link
         href="/alarms"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-yellow-400"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to alarm events
       </Link>
 
-      <div className="rounded-xl border bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-6 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -66,7 +66,7 @@ export function AlarmDetailView({ event }: AlarmDetailViewProps) {
           </div>
         </div>
 
-        <div className="mt-6 rounded-lg bg-slate-50 p-4">
+        <div className="mt-6 rounded-lg bg-[#eeece4] p-4">
           <p className="text-sm font-medium text-slate-500">
             Event description
           </p>
@@ -115,7 +115,7 @@ export function AlarmDetailView({ event }: AlarmDetailViewProps) {
         <div className="mt-6">
           <Link
             href={`/atms/${event.atmId}`}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-yellow-300"
           >
             View ATM details
             <ArrowUpRight className="h-4 w-4" />

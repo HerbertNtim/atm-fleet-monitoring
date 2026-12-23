@@ -29,7 +29,7 @@ export function AlarmSummaryCards({ events }: AlarmSummaryCardsProps) {
       value: total,
       icon: Activity,
       description: "Recorded alarm events",
-      color: "text-blue-600 bg-blue-50",
+      color: "text-yellow-800 bg-yellow-100",
     },
     {
       label: "Active Events",
@@ -62,7 +62,7 @@ export function AlarmSummaryCards({ events }: AlarmSummaryCardsProps) {
         return (
           <div
             key={card.label}
-            className="rounded-xl border bg-white p-5 shadow-sm"
+            className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm"
           >
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-slate-500">

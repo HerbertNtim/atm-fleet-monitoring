@@ -14,7 +14,7 @@ interface RecentAtmTableProps {
 
 export function RecentAtmTable({ atms }: RecentAtmTableProps) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#f8f6ef] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
@@ -27,7 +27,7 @@ export function RecentAtmTable({ atms }: RecentAtmTableProps) {
 
         <Link
           href="/atms"
-          className="flex items-center gap-2 text-xs font-semibold text-blue-600 transition-colors hover:text-blue-800"
+          className="flex items-center gap-2 text-xs font-semibold text-yellow-800 transition-colors hover:text-yellow-950"
         >
           View all ATMs
           <ArrowRight size={15} />

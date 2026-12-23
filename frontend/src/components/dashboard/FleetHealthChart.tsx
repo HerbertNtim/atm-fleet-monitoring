@@ -45,7 +45,7 @@ export function FleetHealthChart({ summary }: FleetHealthChartProps) {
       : "0%";
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
       <div className="mb-5">
         <h2 className="text-base font-semibold text-slate-900">
           Fleet Health

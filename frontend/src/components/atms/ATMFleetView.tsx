@@ -70,10 +70,10 @@ export function AtmFleetView() {
     <section className="space-y-6">
       {/* Page heading */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-100">
           ATM Fleet
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-400">
           Monitor and inspect all virtual ATM devices in the fleet.
         </p>
       </div>
@@ -87,7 +87,7 @@ export function AtmFleetView() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search
@@ -100,7 +100,7 @@ export function AtmFleetView() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by ATM ID..."
               aria-label="Search ATMs by ID"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 transition focus:border-yellow-500 focus:ring-2 focus:ring-yellow-100"
             />
           </div>
 
@@ -113,7 +113,7 @@ export function AtmFleetView() {
                   setStatusFilter(event.target.value as StatusFilter)
                 }
                 aria-label="Filter by ATM status"
-                className="h-10 min-w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+                className="h-10 min-w-36 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-yellow-500"
               >
                 <option value="ALL">All statuses</option>
                 <option value="ONLINE">Online</option>
@@ -130,7 +130,7 @@ export function AtmFleetView() {
                 )
               }
               aria-label="Filter by connectivity"
-              className="h-10 min-w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500"
+              className="h-10 min-w-40 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-yellow-500"
             >
               <option value="ALL">All connectivity</option>
               <option value="CONNECTED">Connected</option>
@@ -156,7 +156,7 @@ export function AtmFleetView() {
       </div>
 
       {/* ATM table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#f8f6ef] shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -185,7 +185,7 @@ export function AtmFleetView() {
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-4 text-sm font-semibold text-blue-600 hover:text-blue-800"
+              className="mt-4 text-sm font-semibold text-yellow-800 hover:text-yellow-950"
             >
               Clear filters
             </button>
@@ -242,7 +242,7 @@ function SummaryCard({
   color: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
       <p className="text-sm font-medium text-slate-500">{label}</p>
       <p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p>
     </div>
@@ -326,7 +326,7 @@ function AtmTableRow({ atm }: { atm: AtmStatus }) {
         <Link
           href={`/atms/${atm.atmId}`}
           aria-label={`View details for ${atm.atmId}`}
-          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
+          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-400 transition hover:bg-yellow-100 hover:text-yellow-800"
         >
           <ChevronRight size={19} />
         </Link>

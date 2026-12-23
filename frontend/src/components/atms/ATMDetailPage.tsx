@@ -30,7 +30,7 @@ export function AtmDetailView({ atm }: AtmDetailViewProps) {
       <div>
         <Link
           href="/atms"
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-blue-600"
+          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-yellow-400"
         >
           <ArrowLeft size={16} />
           Back to ATM Fleet
@@ -39,15 +39,15 @@ export function AtmDetailView({ atm }: AtmDetailViewProps) {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-yellow-400 text-slate-950">
                 <Activity size={23} />
               </div>
 
               <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-100">
                   {atm.atmId}
                 </h1>
-                <p className="mt-0.5 text-sm text-slate-500">
+                <p className="mt-0.5 text-sm text-slate-400">
                   ATM device details and telemetry
                 </p>
               </div>
@@ -113,7 +113,7 @@ export function AtmDetailView({ atm }: AtmDetailViewProps) {
 
       {/* Device information */}
       <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
           <h2 className="text-base font-semibold text-slate-900">
             Device Information
           </h2>
@@ -137,7 +137,7 @@ export function AtmDetailView({ atm }: AtmDetailViewProps) {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
           <h2 className="text-base font-semibold text-slate-900">
             Operational Summary
           </h2>
@@ -178,14 +178,14 @@ export function AtmDetailView({ atm }: AtmDetailViewProps) {
       <AtmFaultList faults={atm.detectedFaults} />
 
       {/* Data notice */}
-      <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-        <Database size={19} className="mt-0.5 shrink-0 text-blue-600" />
+      <div className="flex items-start gap-3 rounded-xl border border-yellow-300 bg-yellow-50 p-4">
+        <Database size={19} className="mt-0.5 shrink-0 text-yellow-800" />
 
         <div>
-          <p className="text-sm font-semibold text-blue-900">
+          <p className="text-sm font-semibold text-yellow-950">
             Synthetic telemetry
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-blue-700">
+          <p className="mt-1 text-xs leading-relaxed text-yellow-900">
             This device information comes from the local simulation dataset.
             It is not a live connection to a deployed ATM or AWS IoT Core.
           </p>
@@ -209,7 +209,7 @@ function MetricCard({
   warning?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-slate-500">{label}</p>
 
@@ -217,7 +217,7 @@ function MetricCard({
           className={`flex h-10 w-10 items-center justify-center rounded-lg ${
             warning
               ? "bg-amber-50 text-amber-600"
-              : "bg-blue-50 text-blue-600"
+              : "bg-yellow-100 text-yellow-800"
           }`}
         >
           <Icon size={20} />

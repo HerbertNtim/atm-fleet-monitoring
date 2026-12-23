@@ -20,7 +20,7 @@ export function StatCard({
   valueColor = "text-slate-900",
 }: StatCardProps) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <article className="rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-500">{title}</p>

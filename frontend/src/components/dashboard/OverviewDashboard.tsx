@@ -33,18 +33,18 @@ export function OverviewDashboard() {
       {/* Page heading */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-100">
             Fleet Overview
           </h1>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-400">
             Monitor the operational health and security of your ATM fleet.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-2">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-          <span className="text-xs font-medium text-slate-600">
+        <div className="flex items-center gap-2 self-start rounded-lg border border-yellow-400/30 bg-yellow-400/10 px-3 py-2">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-yellow-400" />
+          <span className="text-xs font-medium text-yellow-200">
             Synthetic data
           </span>
         </div>
@@ -57,8 +57,8 @@ export function OverviewDashboard() {
           value={summary.totalAtms}
           description="Registered virtual ATM devices"
           icon={Monitor}
-          iconBackground="bg-blue-50"
-          iconColor="text-blue-600"
+          iconBackground="bg-yellow-100"
+          iconColor="text-yellow-800"
         />
 
         <StatCard
@@ -103,7 +103,7 @@ export function OverviewDashboard() {
 
       {/* Operational activity summary */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
           <div>
             <p className="text-sm font-medium text-slate-500">
               Active Alarm Events
@@ -118,7 +118,7 @@ export function OverviewDashboard() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#f8f6ef] p-5 shadow-sm">
           <div>
             <p className="text-sm font-medium text-slate-500">
               Critical Alarm Events
@@ -140,7 +140,7 @@ export function OverviewDashboard() {
       {/* Recent alarm activity */}
       <RecentAlarmList alarms={activeAlarms} />
 
-      <p className="text-center text-xs text-slate-400">
+      <p className="text-center text-xs text-slate-500">
         Dashboard values are illustrative synthetic data and do not represent
         live ATM infrastructure.
       </p>

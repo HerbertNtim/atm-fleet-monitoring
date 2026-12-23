@@ -19,7 +19,7 @@ interface RecentAlarmListProps {
 
 export function RecentAlarmList({ alarms }: RecentAlarmListProps) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#f8f6ef] shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 p-5">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
@@ -33,7 +33,7 @@ export function RecentAlarmList({ alarms }: RecentAlarmListProps) {
         <Link
           href="/alarms"
           aria-label="View all alarm events"
-          className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-blue-600"
+          className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-yellow-100 hover:text-yellow-800"
         >
           <ArrowRight size={18} />
         </Link>

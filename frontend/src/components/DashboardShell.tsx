@@ -12,7 +12,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-[#171717]">
       <AppSidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -27,8 +27,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </div>
         </main>
 
-        <footer className="border-t border-slate-200 bg-white px-6 py-4">
-          <p className="text-center text-xs text-slate-500">
+        <footer className="border-t border-slate-800 bg-[#171717] px-6 py-4">
+          <p className="text-center text-xs text-slate-400">
             ATM Fleet Monitoring System · Synthetic monitoring environment
           </p>
         </footer>

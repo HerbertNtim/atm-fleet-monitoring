@@ -54,14 +54,14 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-[#101827] text-slate-300 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-[#111111] text-slate-300 transition-transform duration-300 lg:static lg:z-auto lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Brand */}
         <div className="flex h-20 items-center justify-between border-b border-slate-800 px-6">
           <Link href="/" className="flex items-center gap-3" onClick={onClose}>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-slate-950">
               <Monitor size={22} />
             </div>
 
@@ -107,8 +107,8 @@ export function AppSidebar({ isOpen, onClose }: AppSidebarProps) {
                 onClick={onClose}
                 className={`flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-950/30"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                    ? "bg-yellow-400 text-slate-950 shadow-lg shadow-yellow-950/30"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                 }`}
               >
                 <Icon size={19} strokeWidth={1.9} />
