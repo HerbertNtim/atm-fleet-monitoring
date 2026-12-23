@@ -87,6 +87,7 @@ export const mockAtmStatuses: AtmStatus[] = [
   ]),
 ];
 
+
 export const mockAlarmEvents: AlarmEvent[] = [
   {
     eventId: "EVT-001",
@@ -138,4 +139,45 @@ export const mockAlarmEvents: AlarmEvent[] = [
     message: "Cash level has fallen below the configured threshold.",
     dataSource: "SYNTHETIC_SIMULATION",
   },
+  {
+    eventId: "EVT-006",
+    timestamp: "2026-12-22T18:45:00Z",
+    atmId: "ATM-016",
+    faultCode: "LOW_CASH",
+    severity: "WARNING",
+    eventStatus: "RESOLVED",
+    message: "Cash level returned above the configured threshold.",
+    dataSource: "SYNTHETIC_SIMULATION",
+  },
+  {
+    eventId: "EVT-007",
+    timestamp: "2026-12-22T18:20:00Z",
+    atmId: "ATM-013",
+    faultCode: "NETWORK_DISCONNECTED",
+    severity: "CRITICAL",
+    eventStatus: "RESOLVED",
+    message: "ATM network connection was restored.",
+    dataSource: "SYNTHETIC_SIMULATION",
+  },
+  {
+    eventId: "EVT-008",
+    timestamp: "2026-12-22T17:55:00Z",
+    atmId: "ATM-018",
+    faultCode: "HIGH_TEMPERATURE",
+    severity: "WARNING",
+    eventStatus: "RESOLVED",
+    message: "ATM temperature returned to the acceptable range.",
+    dataSource: "SYNTHETIC_SIMULATION",
+  },
+  {
+    eventId: "EVT-009",
+    timestamp: "2026-12-22T17:30:00Z",
+    atmId: "ATM-020",
+    faultCode: "LOW_CASH",
+    severity: "WARNING",
+    eventStatus: "RESOLVED",
+    message: "Cash level was replenished.",
+    dataSource: "SYNTHETIC_SIMULATION",
+  },
 ];
+
