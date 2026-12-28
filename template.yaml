@@ -90,7 +90,7 @@ Resources:
     Type: AWS::SNS::Topic
     Properties:
       DisplayName: ATM Fleet Critical Alerts
-  
+
   AlarmEmailSubscription:
     Type: AWS::SNS::Subscription
     Properties:
@@ -147,7 +147,7 @@ Resources:
   # IAM: Alarm Lambda Execution Role
   # --------------------------------------------------
 
-    AlarmLambdaExecutionRole:
+  AlarmLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
