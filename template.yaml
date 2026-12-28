@@ -90,6 +90,13 @@ Resources:
     Type: AWS::SNS::Topic
     Properties:
       DisplayName: ATM Fleet Critical Alerts
+  
+  AlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      Endpoint: hntim4@st.knust.edu.gh
+      TopicArn: !Ref AlarmNotificationTopic
 
   # --------------------------------------------------
   # IAM: Telemetry Lambda Execution Role
@@ -140,7 +147,7 @@ Resources:
   # IAM: Alarm Lambda Execution Role
   # --------------------------------------------------
 
-  AlarmLambdaExecutionRole:
+    AlarmLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -532,6 +539,8 @@ Resources:
 
   TelemetryIngestionRule:
     Type: AWS::IoT::TopicRule
+    DependsOn:
+      - TelemetryLambdaPermission
     Properties:
       RuleName: !Sub "${RuleNamePrefix}_AtmTelemetryIngestion"
       TopicRulePayload:
@@ -549,6 +558,8 @@ Resources:
 
   AlarmIngestionRule:
     Type: AWS::IoT::TopicRule
+    DependsOn:
+      - AlarmLambdaPermission
     Properties:
       RuleName: !Sub "${RuleNamePrefix}_AtmAlarmIngestion"
       TopicRulePayload:
