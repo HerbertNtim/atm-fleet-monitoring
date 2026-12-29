@@ -1,4 +1,3 @@
-
 import json
 from typing import Any
 
@@ -45,9 +44,7 @@ class MqttPublisher:
                 port=self._config.port,
             )
 
-            connection.connect().result(
-                timeout=self._config.connect_timeout_secs
-            )
+            connection.connect().result(timeout=self._config.connect_timeout_secs)
 
         except Exception:
             self._connection = None
@@ -79,9 +76,7 @@ class MqttPublisher:
         """Publish a JSON payload and wait for its acknowledgement."""
 
         if not self._connected or self._connection is None:
-            raise RuntimeError(
-                "MQTT publisher is not connected. Call connect() first."
-            )
+            raise RuntimeError("MQTT publisher is not connected. Call connect() first.")
 
         encoded_payload = json.dumps(
             payload,
@@ -89,11 +84,13 @@ class MqttPublisher:
             separators=(",", ":"),
         )
 
-        self._connection.publish(
+        publish_future, packet_id = self._connection.publish(
             topic=topic,
             payload=encoded_payload,
             qos=mqtt.QoS.AT_LEAST_ONCE,
-        ).result(timeout=self._config.publish_timeout_secs)
+        )
+
+        publish_future.result(timeout=self._config.publish_timeout_secs)
 
     def close(self) -> None:
         """Disconnect cleanly from AWS IoT Core."""
@@ -106,9 +103,7 @@ class MqttPublisher:
         connection = self._connection
 
         try:
-            connection.disconnect().result(
-                timeout=self._config.connect_timeout_secs
-            )
+            connection.disconnect().result(timeout=self._config.connect_timeout_secs)
         finally:
             self._connection = None
             self._connected = False
