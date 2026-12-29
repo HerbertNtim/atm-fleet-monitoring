@@ -1,0 +1,112 @@
+[
+  {
+    "schema_version": "1.0",
+    "event_id": "8b16c48f-571a-4466-b9cd-ea5e3ab775e8",
+    "timestamp": "2026-12-01T06:00:00Z",
+    "atm_id": "ATM-001",
+    "fault_code": "HIGH_TEMPERATURE",
+    "severity": "WARNING",
+    "event_status": "ACTIVE",
+    "message": "ATM temperature is above the threshold.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "a9d801e6-0a8c-465a-a0fa-29ab6139bb64",
+    "timestamp": "2026-12-01T08:00:00Z",
+    "atm_id": "ATM-001",
+    "fault_code": "HIGH_TEMPERATURE",
+    "severity": "WARNING",
+    "event_status": "RESOLVED",
+    "message": "ATM temperature is above the threshold.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "3d2184c5-7c70-462d-998c-63049a2b1516",
+    "timestamp": "2026-12-01T12:00:00Z",
+    "atm_id": "ATM-002",
+    "fault_code": "LOW_CASH",
+    "severity": "WARNING",
+    "event_status": "ACTIVE",
+    "message": "ATM cash level is below the threshold.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "eb6c113f-edad-48b6-9b1a-5af1f67b8fa3",
+    "timestamp": "2026-12-01T16:00:00Z",
+    "atm_id": "ATM-002",
+    "fault_code": "LOW_CASH",
+    "severity": "WARNING",
+    "event_status": "RESOLVED",
+    "message": "ATM cash level is below the threshold.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "a3cb6d5a-e6e8-403e-90ae-fb6490db1cd0",
+    "timestamp": "2026-12-02T04:00:00Z",
+    "atm_id": "ATM-003",
+    "fault_code": "NETWORK_DISCONNECTED",
+    "severity": "CRITICAL",
+    "event_status": "ACTIVE",
+    "message": "ATM network connectivity is lost.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "b4973695-325a-4f7f-818a-94ea9994c2a7",
+    "timestamp": "2026-12-02T05:00:00Z",
+    "atm_id": "ATM-003",
+    "fault_code": "NETWORK_DISCONNECTED",
+    "severity": "CRITICAL",
+    "event_status": "RESOLVED",
+    "message": "ATM network connectivity is lost.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "3aebc91d-7a79-4205-b906-4500ca74c522",
+    "timestamp": "2026-12-03T08:00:00Z",
+    "atm_id": "ATM-004",
+    "fault_code": "HARDWARE_FAULT",
+    "severity": "CRITICAL",
+    "event_status": "ACTIVE",
+    "message": "ATM hardware fault detected.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "f0e16d37-e029-4c79-91e8-a1799aa9b274",
+    "timestamp": "2026-12-03T10:00:00Z",
+    "atm_id": "ATM-004",
+    "fault_code": "HARDWARE_FAULT",
+    "severity": "CRITICAL",
+    "event_status": "RESOLVED",
+    "message": "ATM hardware fault detected.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "b5f9ca06-920c-416f-a0d4-759404deb277",
+    "timestamp": "2026-12-04T02:00:00Z",
+    "atm_id": "ATM-005",
+    "fault_code": "SENSOR_READING_INVALID",
+    "severity": "WARNING",
+    "event_status": "ACTIVE",
+    "message": "ATM sensor reading is invalid.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0ec5bfef-f5a0-4645-8239-fee4cb7153c9",
+    "timestamp": "2026-12-04T03:00:00Z",
+    "atm_id": "ATM-005",
+    "fault_code": "SENSOR_READING_INVALID",
+    "severity": "WARNING",
+    "event_status": "RESOLVED",
+    "message": "ATM sensor reading is invalid.",
+    "data_source": "SYNTHETIC_SIMULATION"
+  }
+]
