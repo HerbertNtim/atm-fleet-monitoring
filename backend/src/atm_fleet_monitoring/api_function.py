@@ -47,6 +47,9 @@ def _response(status_code: int, body: Any) -> dict:
         "statusCode": status_code,
         "headers": {
             "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET,OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type",
         },
         "body": json.dumps(body),
     }

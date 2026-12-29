@@ -36,7 +36,10 @@ Resources:
       StageName: Prod
       EndpointConfiguration:
         Type: REGIONAL
-
+      Cors:
+        AllowMethods: "'GET,OPTIONS'"
+        AllowHeaders: "'Content-Type'"
+        AllowOrigin: "'*'"
   # --------------------------------------------------
   # DynamoDB: Latest ATM Status
   # --------------------------------------------------
