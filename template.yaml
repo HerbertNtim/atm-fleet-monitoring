@@ -40,6 +40,7 @@ Resources:
         AllowMethods: "'GET,OPTIONS'"
         AllowHeaders: "'Content-Type'"
         AllowOrigin: "'*'"
+
   # --------------------------------------------------
   # DynamoDB: Latest ATM Status
   # --------------------------------------------------
@@ -113,116 +114,6 @@ Resources:
       TopicArn: !Ref AlarmNotificationTopic
 
   # --------------------------------------------------
-  # IAM: Telemetry Lambda Execution Role
-  # --------------------------------------------------
-
-  TelemetryLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service:
-                - lambda.amazonaws.com
-            Action:
-              - sts:AssumeRole
-      ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: TelemetryResourceAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:PutItem
-                Resource:
-                  - !GetAtt LatestStatusTable.Arn
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                Resource:
-                  - !GetAtt AlarmEventsTable.Arn
-              - Effect: Allow
-                Action:
-                  - s3:PutObject
-                Resource:
-                  - !Sub "${TelemetryArchiveBucket.Arn}/*"
-              - Effect: Allow
-                Action:
-                  - sns:Publish
-                Resource:
-                  - !Ref AlarmNotificationTopic
-
-  # --------------------------------------------------
-  # IAM: Alarm Lambda Execution Role
-  # --------------------------------------------------
-
-  AlarmLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service:
-                - lambda.amazonaws.com
-            Action:
-              - sts:AssumeRole
-      ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: AlarmEventWriteAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                Resource:
-                  - !GetAtt AlarmEventsTable.Arn
-
-  # --------------------------------------------------
-  # IAM: Dashboard API Lambda Execution Role
-  # --------------------------------------------------
-
-  DashboardLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service:
-                - lambda.amazonaws.com
-            Action:
-              - sts:AssumeRole
-      ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: DashboardDynamoDBReadAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:Scan
-                Resource:
-                  - !GetAtt LatestStatusTable.Arn
-              - Effect: Allow
-                Action:
-                  - dynamodb:Query
-                  - dynamodb:Scan
-                Resource:
-                  - !GetAtt AlarmEventsTable.Arn
-
-  # --------------------------------------------------
   # Lambda: Telemetry Processing
   # --------------------------------------------------
 
@@ -232,7 +123,7 @@ Resources:
       Description: Validates telemetry and independently detects ATM faults.
       CodeUri: backend/src/
       Handler: atm_fleet_monitoring.lambda_function.telemetry_handler
-      Role: !GetAtt TelemetryLambdaExecutionRole.Arn
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole"
       Environment:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
@@ -250,7 +141,7 @@ Resources:
       Description: Stores alarm events reported by the ATM simulator.
       CodeUri: backend/src/
       Handler: atm_fleet_monitoring.lambda_function.alarm_handler
-      Role: !GetAtt AlarmLambdaExecutionRole.Arn
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole"
       Environment:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
@@ -266,7 +157,7 @@ Resources:
       Description: Handles REST dashboard requests using DynamoDB.
       CodeUri: backend/src/
       Handler: atm_fleet_monitoring.api_function.api_handler
-      Role: !GetAtt DashboardLambdaExecutionRole.Arn
+      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole"
       Environment:
         Variables:
           ATM_LATEST_TABLE_NAME: !Ref LatestStatusTable
