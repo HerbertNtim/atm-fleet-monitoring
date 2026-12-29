@@ -1,7 +1,7 @@
 [
   {
     "schema_version": "1.0",
-    "event_id": "8b16c48f-571a-4466-b9cd-ea5e3ab775e8",
+    "event_id": "cf4aabd0-2c81-4a02-ad85-af10f5853280",
     "timestamp": "2026-12-01T06:00:00Z",
     "atm_id": "ATM-001",
     "fault_code": "HIGH_TEMPERATURE",
@@ -12,7 +12,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "a9d801e6-0a8c-465a-a0fa-29ab6139bb64",
+    "event_id": "93317b8b-ae8d-478c-80ba-c4369699db9f",
     "timestamp": "2026-12-01T08:00:00Z",
     "atm_id": "ATM-001",
     "fault_code": "HIGH_TEMPERATURE",
@@ -23,7 +23,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "3d2184c5-7c70-462d-998c-63049a2b1516",
+    "event_id": "7f52baee-6102-4572-9a8d-693a909806c7",
     "timestamp": "2026-12-01T12:00:00Z",
     "atm_id": "ATM-002",
     "fault_code": "LOW_CASH",
@@ -34,7 +34,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "eb6c113f-edad-48b6-9b1a-5af1f67b8fa3",
+    "event_id": "44d2155f-0933-427d-8a3d-4d32cc91991f",
     "timestamp": "2026-12-01T16:00:00Z",
     "atm_id": "ATM-002",
     "fault_code": "LOW_CASH",
@@ -45,7 +45,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "a3cb6d5a-e6e8-403e-90ae-fb6490db1cd0",
+    "event_id": "2febb224-44e5-4786-99fb-c6e56628af61",
     "timestamp": "2026-12-02T04:00:00Z",
     "atm_id": "ATM-003",
     "fault_code": "NETWORK_DISCONNECTED",
@@ -56,7 +56,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "b4973695-325a-4f7f-818a-94ea9994c2a7",
+    "event_id": "8dfc1ffa-8de6-4082-8257-7b9bbb284653",
     "timestamp": "2026-12-02T05:00:00Z",
     "atm_id": "ATM-003",
     "fault_code": "NETWORK_DISCONNECTED",
@@ -67,7 +67,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "3aebc91d-7a79-4205-b906-4500ca74c522",
+    "event_id": "ce418dc4-d605-4f9a-abac-784b2a55b049",
     "timestamp": "2026-12-03T08:00:00Z",
     "atm_id": "ATM-004",
     "fault_code": "HARDWARE_FAULT",
@@ -78,7 +78,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "f0e16d37-e029-4c79-91e8-a1799aa9b274",
+    "event_id": "6db6620f-8dc4-45e4-9a0f-62b9930acf80",
     "timestamp": "2026-12-03T10:00:00Z",
     "atm_id": "ATM-004",
     "fault_code": "HARDWARE_FAULT",
@@ -89,7 +89,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "b5f9ca06-920c-416f-a0d4-759404deb277",
+    "event_id": "d0cd39d3-e1f4-49ef-8d31-32ad087a9444",
     "timestamp": "2026-12-04T02:00:00Z",
     "atm_id": "ATM-005",
     "fault_code": "SENSOR_READING_INVALID",
@@ -100,7 +100,7 @@
   },
   {
     "schema_version": "1.0",
-    "event_id": "0ec5bfef-f5a0-4645-8239-fee4cb7153c9",
+    "event_id": "e68e4c12-45dd-4d88-b3c6-05f92ea4fdd0",
     "timestamp": "2026-12-04T03:00:00Z",
     "atm_id": "ATM-005",
     "fault_code": "SENSOR_READING_INVALID",
