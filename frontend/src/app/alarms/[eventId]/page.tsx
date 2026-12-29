@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { mockAlarmEvents } from "@/lib/mock-data";
+import { connection } from "next/server";
 import { AlarmDetailView } from "@/components/alarms/AlarmEventDetail";
+import { getAlarmEvents } from "@/lib/api";
 
 interface AlarmDetailPageProps {
   params: Promise<{
@@ -9,35 +10,25 @@ interface AlarmDetailPageProps {
   }>;
 }
 
-export function generateStaticParams() {
-  return mockAlarmEvents.map((event) => ({
-    eventId: event.eventId,
-  }));
-}
+export const instant = false;
 
 export async function generateMetadata({
   params,
 }: AlarmDetailPageProps): Promise<Metadata> {
   const { eventId } = await params;
-  const event = mockAlarmEvents.find(
-    (item) => item.eventId === eventId,
-  );
 
   return {
-    title: event
-      ? `${event.eventId} | Alarm Events`
-      : "Alarm Not Found | ATM Fleet Monitoring",
+    title: `${eventId} | Alarm Events`,
   };
 }
 
 export default async function AlarmDetailPage({
   params,
 }: AlarmDetailPageProps) {
+  await connection();
   const { eventId } = await params;
-
-  const event = mockAlarmEvents.find(
-    (item) => item.eventId === eventId,
-  );
+  const events = await getAlarmEvents();
+  const event = events.find((item) => item.eventId === eventId);
 
   if (!event) {
     notFound();

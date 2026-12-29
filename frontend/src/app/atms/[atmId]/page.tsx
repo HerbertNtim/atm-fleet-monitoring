@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { AtmDetailView } from "@/components/atms/ATMDetailPage";
-import { mockAtmStatuses } from "@/lib/mock-data";
+import { getAtmStatus } from "@/lib/api";
 
 interface AtmDetailPageProps {
   params: Promise<{
@@ -10,11 +11,7 @@ interface AtmDetailPageProps {
   }>;
 }
 
-export async function generateStaticParams() {
-  return mockAtmStatuses.map((atm) => ({
-    atmId: atm.atmId,
-  }));
-}
+export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -29,13 +26,13 @@ export async function generateMetadata({
 export default async function AtmDetailPage({
   params,
 }: AtmDetailPageProps) {
+  await connection();
   const { atmId } = await params;
+  let atm;
 
-  const atm = mockAtmStatuses.find(
-    (item) => item.atmId === atmId,
-  );
-
-  if (!atm) {
+  try {
+    atm = await getAtmStatus(atmId);
+  } catch {
     notFound();
   }
 

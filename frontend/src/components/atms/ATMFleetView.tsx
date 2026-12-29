@@ -18,14 +18,17 @@ import type {
   Connectivity,
 } from "@/types";
 
-import { mockAtmStatuses } from "@/lib/mock-data";
 import { formatDateTime } from "@/lib/utils";
 import { AtmStatusBadge } from "./ATMStatusBadge";
 
 type StatusFilter = "ALL" | AtmOperationalStatus;
 type ConnectivityFilter = "ALL" | Connectivity;
 
-export function AtmFleetView() {
+interface AtmFleetViewProps {
+  atms: AtmStatus[];
+}
+
+export function AtmFleetView({ atms }: AtmFleetViewProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [connectivityFilter, setConnectivityFilter] =
@@ -34,7 +37,7 @@ export function AtmFleetView() {
   const filteredAtms = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
-    return mockAtmStatuses.filter((atm) => {
+    return atms.filter((atm) => {
       const matchesSearch = atm.atmId.toLowerCase().includes(normalizedSearch);
 
       const matchesStatus =
@@ -46,7 +49,7 @@ export function AtmFleetView() {
 
       return matchesSearch && matchesStatus && matchesConnectivity;
     });
-  }, [search, statusFilter, connectivityFilter]);
+  }, [atms, search, statusFilter, connectivityFilter]);
 
   const hasActiveFilters =
     search !== "" ||
@@ -60,10 +63,10 @@ export function AtmFleetView() {
   }
 
   const counts = {
-    total: mockAtmStatuses.length,
-    online: mockAtmStatuses.filter((atm) => atm.status === "ONLINE").length,
-    offline: mockAtmStatuses.filter((atm) => atm.status === "OFFLINE").length,
-    degraded: mockAtmStatuses.filter((atm) => atm.status === "DEGRADED").length,
+    total: atms.length,
+    online: atms.filter((atm) => atm.status === "ONLINE").length,
+    offline: atms.filter((atm) => atm.status === "OFFLINE").length,
+    degraded: atms.filter((atm) => atm.status === "DEGRADED").length,
   };
 
   return (

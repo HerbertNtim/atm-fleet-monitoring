@@ -5,11 +5,11 @@ import {
   Wifi,
 } from "lucide-react";
 
-import {
-  mockAlarmEvents,
-  mockAtmStatuses,
-  mockFleetSummary,
-} from "@/lib/mock-data";
+import type {
+  AlarmEvent,
+  AtmStatus,
+  FleetSummary,
+} from "@/types";
 
 import { StatCard } from "./StatCard";
 import { FleetHealthChart } from "./FleetHealthChart";
@@ -17,10 +17,18 @@ import { FaultDistributionChart } from "./FaultDistributionChart";
 import { RecentAtmTable } from "./RecentATMTable";
 import { RecentAlarmList } from "./RecentAlarmList";
 
-export function OverviewDashboard() {
-  const summary = mockFleetSummary;
+interface OverviewDashboardProps {
+  summary: FleetSummary;
+  atms: AtmStatus[];
+  alarms: AlarmEvent[];
+}
 
-  const activeAlarms = mockAlarmEvents.filter(
+export function OverviewDashboard({
+  summary,
+  atms,
+  alarms,
+}: OverviewDashboardProps) {
+  const activeAlarms = alarms.filter(
     (alarm) => alarm.eventStatus === "ACTIVE",
   );
 
@@ -135,7 +143,7 @@ export function OverviewDashboard() {
       </div>
 
       {/* Recent telemetry */}
-      <RecentAtmTable atms={mockAtmStatuses} />
+      <RecentAtmTable atms={atms} />
 
       {/* Recent alarm activity */}
       <RecentAlarmList alarms={activeAlarms} />
