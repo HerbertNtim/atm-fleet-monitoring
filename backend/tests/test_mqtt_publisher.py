@@ -74,9 +74,14 @@ def alarm_event():
 @pytest.fixture
 def mock_connection():
     connection = MagicMock()
+
     connection.connect.return_value.result.return_value = None
     connection.disconnect.return_value.result.return_value = None
-    connection.publish.return_value.result.return_value = None
+
+    publish_future = MagicMock()
+    publish_future.result.return_value = None
+    connection.publish.return_value = (publish_future, 1)
+
     return connection
 
 
@@ -211,7 +216,9 @@ class TestMqttPublisherPublishing:
 
         publisher.publish_telemetry(telemetry_message)
 
-        mock_connection.publish.return_value.result.assert_called_once_with(
+        publish_future = mock_connection.publish.return_value[0]
+
+        publish_future.result.assert_called_once_with(
             timeout=mqtt_config.publish_timeout_secs
         )
 
@@ -249,7 +256,8 @@ class TestMqttPublisherPublishing:
         publisher._connection = mock_connection
         publisher._connected = True
 
-        mock_connection.publish.return_value.result.side_effect = TimeoutError(
+        publish_future = mock_connection.publish.return_value[0]
+        publish_future.result.side_effect = TimeoutError(
             "Publish acknowledgement timed out"
         )
 
